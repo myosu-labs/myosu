@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>묘수 · 컴포넌트 시트 2</title>
+  <link rel="stylesheet" href="../tokens/theme.css" />
+  <link rel="stylesheet" href="components.css" />
+</head>
+<body class="themed preview sheet">
+  <div class="sheet" id="page">
+    <div class="sheet-kicker">Myosu Components · Stage 2</div>
+    <h1>컴포넌트 시트 2</h1>
+    <p class="sheet-lede">관심종목 카드, 종목 리스트 행, 시장 요약 카드, 공시 카드입니다. 내용은 홈·종목 상세 와이어프레임에서 가져왔습니다. 차트와 채팅 카드는 이 단계에 포함하지 않습니다.</p>
+
+    <section class="sheet-section">
+      <h2>관심종목 카드</h2>
+      <p class="sheet-note">종목명 아래에 알약 칩이 붙습니다. 스파크라인은 없습니다.</p>
+      <div class="state-row">
+        <div class="state-col grow">
+          <div class="state-label">Default</div>
+          <div class="watch-stack"><article class="card watch-card">
+  <div class="left">
+    <div><span class="s-name">삼성전자</span><span class="s-code">005930</span></div>
+    <div class="chips"><span class="chip">외국인 5일 연속 순매수</span></div>
+  </div>
+  <div class="right">
+    <div class="s-price is-up">71,200</div>
+    <div class="change change-sm is-up">▲ 1,200 (1.71%)</div>
+  </div>
+</article><article class="card watch-card">
+  <div class="left">
+    <div><span class="s-name">SK하이닉스</span><span class="s-code">000660</span></div>
+    <div class="chips"><span class="chip">메모리 테마 유입</span></div>
+  </div>
+  <div class="right">
+    <div class="s-price is-up">178,500</div>
+    <div class="change change-sm is-up">▲ 4,100 (2.35%)</div>
+  </div>
+</article><article class="card watch-card">
+  <div class="left">
+    <div><span class="s-name">네이버</span><span class="s-code">035420</span></div>
+    <div class="chips"><span class="chip">12주 박스권</span></div>
+  </div>
+  <div class="right">
+    <div class="s-price is-down">218,000</div>
+    <div class="change change-sm is-down">▼ 1,800 (0.82%)</div>
+  </div>
+</article></div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Pressed</div>
+          <article class="card watch-card is-pressed">
+  <div class="left">
+    <div><span class="s-name">삼성전자</span><span class="s-code">005930</span></div>
+    <div class="chips"><span class="chip">외국인 5일 연속 순매수</span></div>
+  </div>
+  <div class="right">
+    <div class="s-price is-up">71,200</div>
+    <div class="change change-sm is-up">▲ 1,200 (1.71%)</div>
+  </div>
+</article>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Disabled</div>
+          <article class="card watch-card is-disabled">
+  <div class="left">
+    <div><span class="s-name">삼성전자</span><span class="s-code">005930</span></div>
+    <div class="chips"><span class="chip">외국인 5일 연속 순매수</span></div>
+  </div>
+  <div class="right">
+    <div class="s-price is-up">71,200</div>
+    <div class="change change-sm is-up">▲ 1,200 (1.71%)</div>
+  </div>
+</article>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Loading</div>
+          <article class="card skel-card">
+  <div class="col">
+    <span class="sk sk-title"></span>
+    <span class="sk sk-chip"></span>
+  </div>
+  <div class="col end">
+    <span class="sk sk-price"></span>
+    <span class="sk sk-change"></span>
+  </div>
+</article>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Empty</div>
+          <div class="card">
+            <div class="empty"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="7" width="15" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 7V6a4 4 0 0 1 8 0v1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p>관심종목이 없습니다</p></div>
+          </div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Error</div>
+          <div class="card is-error empty-error-box">
+            <div class="empty is-error"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 8.5v4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16" r="0.9" fill="currentColor"/></svg><p>관심종목을 불러오지 못했습니다</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet-section">
+      <h2>종목 리스트 행</h2>
+      <p class="sheet-note">검색·탐색 목록에 쓰는 한 줄 행입니다. 등락은 금액과 비율을 함께 보여 줍니다.</p>
+      <div class="state-row">
+        <div class="state-col grow">
+          <div class="state-label">Default</div>
+          <div class="list-wrap"><div class="list-row ">
+  <div><span class="s-name">삼성전자</span><span class="s-code">005930</span></div>
+  <div class="row-right">
+    <div class="s-price is-up">71,200</div>
+    <div class="change change-sm is-up">▲ 1,200 (1.71%)</div>
+  </div>
+</div><div class="list-row ">
+  <div><span class="s-name">SK하이닉스</span><span class="s-code">000660</span></div>
+  <div class="row-right">
+    <div class="s-price is-up">178,500</div>
+    <div class="change change-sm is-up">▲ 4,100 (2.35%)</div>
+  </div>
+</div><div class="list-row ">
+  <div><span class="s-name">네이버</span><span class="s-code">035420</span></div>
+  <div class="row-right">
+    <div class="s-price is-down">218,000</div>
+    <div class="change change-sm is-down">▼ 1,800 (0.82%)</div>
+  </div>
+</div></div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Pressed</div>
+          <div class="list-wrap"><div class="list-row is-pressed">
+  <div><span class="s-name">삼성전자</span><span class="s-code">005930</span></div>
+  <div class="row-right">
+    <div class="s-price is-up">71,200</div>
+    <div class="change change-sm is-up">▲ 1,200 (1.71%)</div>
+  </div>
+</div></div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Disabled</div>
+          <div class="list-wrap"><div class="list-row is-disabled">
+  <div><span class="s-name">삼성전자</span><span class="s-code">005930</span></div>
+  <div class="row-right">
+    <div class="s-price is-up">71,200</div>
+    <div class="change change-sm is-up">▲ 1,200 (1.71%)</div>
+  </div>
+</div></div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Loading</div>
+          <div class="list-wrap"><div class="list-row">
+  <span class="sk sk-title"></span>
+  <div class="row-right">
+    <span class="sk sk-price"></span>
+    <span class="sk sk-change"></span>
+  </div>
+</div><div class="list-row">
+  <span class="sk sk-title"></span>
+  <div class="row-right">
+    <span class="sk sk-price"></span>
+    <span class="sk sk-change"></span>
+  </div>
+</div><div class="list-row">
+  <span class="sk sk-title"></span>
+  <div class="row-right">
+    <span class="sk sk-price"></span>
+    <span class="sk sk-change"></span>
+  </div>
+</div></div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Empty</div>
+          <div class="list-wrap">
+            <div class="empty"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="7" width="15" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 7V6a4 4 0 0 1 8 0v1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p>표시할 종목이 없습니다</p></div>
+          </div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Error</div>
+          <div class="list-wrap is-error empty-error-box">
+            <div class="empty is-error"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 8.5v4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16" r="0.9" fill="currentColor"/></svg><p>종목 목록을 불러오지 못했습니다</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet-section">
+      <h2>시장 요약 카드</h2>
+      <p class="sheet-note">코스피·코스닥·원/달러와 어제 수급입니다. 등락 숫자는 한 줄에 맞춥니다.</p>
+      <div class="state-row">
+        <div class="state-col grow">
+          <div class="state-label">Default</div>
+          <article class="card market-card ">
+  <div class="idx-row"><span class="idx-name">코스피</span><span class="idx-val">2,612.40</span><span class="idx-chg"><span class="change change-sm is-up">▲ 18.25 (0.70%)</span></span></div>
+  <div class="idx-row"><span class="idx-name">코스닥</span><span class="idx-val">748.12</span><span class="idx-chg"><span class="change change-sm is-down">▼ 3.40 (0.45%)</span></span></div>
+  <div class="idx-row"><span class="idx-name">원/달러</span><span class="idx-val">1,392.50</span><span class="idx-chg"><span class="change change-sm is-up">▲ 4.20 (0.30%)</span></span></div>
+  <div class="hairline"></div>
+  <div class="market-footer">
+    <span class="flow-lbl">어제 코스피 수급</span>
+    <span class="flow-vals"><span class="is-up">외국인 +3,240억</span><span class="is-down">기관 −1,120억</span></span>
+  </div>
+</article>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Pressed</div>
+          <article class="card market-card is-pressed">
+  <div class="idx-row"><span class="idx-name">코스피</span><span class="idx-val">2,612.40</span><span class="idx-chg"><span class="change change-sm is-up">▲ 18.25 (0.70%)</span></span></div>
+  <div class="idx-row"><span class="idx-name">코스닥</span><span class="idx-val">748.12</span><span class="idx-chg"><span class="change change-sm is-down">▼ 3.40 (0.45%)</span></span></div>
+  <div class="idx-row"><span class="idx-name">원/달러</span><span class="idx-val">1,392.50</span><span class="idx-chg"><span class="change change-sm is-up">▲ 4.20 (0.30%)</span></span></div>
+  <div class="hairline"></div>
+  <div class="market-footer">
+    <span class="flow-lbl">어제 코스피 수급</span>
+    <span class="flow-vals"><span class="is-up">외국인 +3,240억</span><span class="is-down">기관 −1,120억</span></span>
+  </div>
+</article>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Disabled</div>
+          <article class="card market-card is-disabled">
+  <div class="idx-row"><span class="idx-name">코스피</span><span class="idx-val">2,612.40</span><span class="idx-chg"><span class="change change-sm is-up">▲ 18.25 (0.70%)</span></span></div>
+  <div class="idx-row"><span class="idx-name">코스닥</span><span class="idx-val">748.12</span><span class="idx-chg"><span class="change change-sm is-down">▼ 3.40 (0.45%)</span></span></div>
+  <div class="idx-row"><span class="idx-name">원/달러</span><span class="idx-val">1,392.50</span><span class="idx-chg"><span class="change change-sm is-up">▲ 4.20 (0.30%)</span></span></div>
+  <div class="hairline"></div>
+  <div class="market-footer">
+    <span class="flow-lbl">어제 코스피 수급</span>
+    <span class="flow-vals"><span class="is-up">외국인 +3,240억</span><span class="is-down">기관 −1,120억</span></span>
+  </div>
+</article>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Loading</div>
+          <article class="card market-card">
+  <div class="idx-row"><span class="sk sk-idx-name"></span><span class="sk sk-idx-val"></span></div>
+  <div class="idx-row"><span class="sk sk-idx-name"></span><span class="sk sk-idx-val"></span></div>
+  <div class="idx-row"><span class="sk sk-idx-name"></span><span class="sk sk-idx-val"></span></div>
+  <div class="hairline"></div>
+  <div class="market-footer"><span class="sk sk-footer"></span></div>
+</article>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Empty</div>
+          <div class="card">
+            <div class="empty"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="7" width="15" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 7V6a4 4 0 0 1 8 0v1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p>시세를 표시할 수 없습니다</p></div>
+          </div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Error</div>
+          <div class="card is-error empty-error-box">
+            <div class="empty is-error"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 8.5v4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16" r="0.9" fill="currentColor"/></svg><p>시세를 불러오지 못했습니다</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet-section">
+      <h2>공시 카드</h2>
+      <p class="sheet-note">종목 상세의 최근 공시 행입니다. 날짜는 tabular-nums입니다.</p>
+      <div class="state-row">
+        <div class="state-col grow">
+          <div class="state-label">Default</div>
+          <div class="card"><article class="filing">
+  <div class="f-date">11.21</div>
+  <div>
+    <div class="f-title">연결재무제표기준영업(잠정)실적(공정공시)</div>
+    <div class="f-src">분기보고서 잠정 · 삼성전자</div>
+  </div>
+</article><article class="filing">
+  <div class="f-date">11.14</div>
+  <div>
+    <div class="f-title">현금·현물배당 결정</div>
+    <div class="f-src">배당 관련 · 삼성전자</div>
+  </div>
+</article></div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Pressed</div>
+          <div class="card is-pressed"><article class="filing">
+  <div class="f-date">11.21</div>
+  <div>
+    <div class="f-title">연결재무제표기준영업(잠정)실적(공정공시)</div>
+    <div class="f-src">분기보고서 잠정 · 삼성전자</div>
+  </div>
+</article></div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Disabled</div>
+          <div class="card is-disabled"><article class="filing">
+  <div class="f-date">11.21</div>
+  <div>
+    <div class="f-title">연결재무제표기준영업(잠정)실적(공정공시)</div>
+    <div class="f-src">분기보고서 잠정 · 삼성전자</div>
+  </div>
+</article></div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Loading</div>
+          <div class="card"><article class="filing">
+  <span class="sk sk-date"></span>
+  <div class="col">
+    <span class="sk sk-title-wide"></span>
+    <span class="sk sk-src"></span>
+  </div>
+</article><article class="filing">
+  <span class="sk sk-date"></span>
+  <div class="col">
+    <span class="sk sk-title-wide"></span>
+    <span class="sk sk-src"></span>
+  </div>
+</article></div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Empty</div>
+          <div class="card">
+            <div class="empty"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="7" width="15" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 7V6a4 4 0 0 1 8 0v1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p>최근 공시가 없습니다</p></div>
+          </div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Error</div>
+          <div class="card is-error empty-error-box">
+            <div class="empty is-error"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 8.5v4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16" r="0.9" fill="currentColor"/></svg><p>공시를 불러오지 못했습니다</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
