@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>묘수 · 컴포넌트 시트 4</title>
+  <link rel="stylesheet" href="../tokens/theme.css" />
+  <link rel="stylesheet" href="components.css" />
+</head>
+<body class="themed preview sheet">
+  <div class="sheet" id="page">
+    <div class="sheet-kicker">Myosu Components · Stage 4</div>
+    <h1>컴포넌트 시트 4</h1>
+    <p class="sheet-lede">채팅 UI입니다. 사용자·에이전트 말풍선, 추천 칩이 있는 입력 아일랜드, 에이전트 카드와 주문·결제 확인을 다룹니다. 주문은 사용자가 확인을 탭한 뒤에만 실행되고, 그다음 생체인증·비밀번호 시트가 열립니다. 1–2단계 컴포넌트를 그대로 씁니다.</p>
+
+    <section class="sheet-section">
+      <h2>말풍선</h2>
+      <p class="sheet-note">사용자는 어두운 말풍선, 묘수는 이름과 본문입니다. 생각 중은 정적 점, 에러는 로즈입니다.</p>
+      <div class="state-row">
+        <div class="state-col grow">
+          <div class="state-label">Default</div>
+          <div class="stage" style="width:var(--chart-frame-width);">
+            <div class="chat-thread">
+              <div class="msg-user"><div class="bubble-user">삼성전자 왜 올랐어?</div></div>
+              <div class="msg-agent">
+                <div class="agent-name">묘수</div>
+                <div class="bubble-agent">삼성전자는 오늘 71,200원으로 1.71% 올랐어요. 확인된 흐름만 정리하면, 외국인이 5거래일 연속 순매수했고 11월 21일에 잠정 실적 공시가 있었습니다. 매수나 매도를 권하지는 않을게요.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="state-col">
+          <div class="state-label">Thinking</div>
+          <div class="stage">
+            <div class="msg-agent">
+              <div class="agent-name">묘수</div>
+              <div class="bubble-thinking"><span class="think-dots" aria-hidden="true"><i></i><i></i><i></i></span> 자료를 확인하는 중</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Error</div>
+          <div class="stage">
+            <div class="msg-agent">
+              <div class="agent-name">묘수</div>
+              <div class="bubble-error">답변을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>
+              <button class="btn btn-sm btn-secondary" type="button">다시 시도</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet-section">
+      <h2>입력 아일랜드</h2>
+      <p class="sheet-note">라이트 그레이 솔리드 아일랜드, 흰 입력, 틸 전송. 추천 칩은 # 없는 알약이며 아일랜드 위에 둡니다.</p>
+      <div class="state-row">
+        <div class="state-col">
+          <div class="state-label">Default · 추천 칩</div>
+          <div class="island-stage"><div class="suggest-row">
+  <span class="chip">왜 올랐어?</span>
+  <span class="chip">최근 공시</span>
+  <span class="chip">모의매수 10주</span>
+</div>
+<nav class="island island-input" aria-label="메시지 입력">
+  <div class="composer"><span class="ph">묘수에게 물어보기</span></div>
+  <div class="send" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 8h11M9.5 4 13.5 8l-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</nav></div>
+        </div>
+        <div class="state-col">
+          <div class="state-label">칩 없음</div>
+          <div class="island-stage">
+<nav class="island island-input" aria-label="메시지 입력">
+  <div class="composer"><span class="ph">묘수에게 물어보기</span></div>
+  <div class="send" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 8h11M9.5 4 13.5 8l-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</nav></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet-section">
+      <h2>에이전트 카드</h2>
+      <p class="sheet-note">PriceChart, TagList, ThemeMap, RotationQuadrant, FilingCard, HypothesisCard입니다. 차트·칩·공시는 앞 단계 컴포넌트를 재사용합니다.</p>
+      <div class="state-row">
+        <div class="state-col">
+          <div class="state-label">PriceChart</div>
+          <article class="agent-card">
+  <div class="comp-head">
+    <div class="comp-title">삼성전자 · 3개월</div>
+    <div class="comp-type">PriceChart</div>
+  </div>
+  <svg class="chart-plot" viewBox="0 0 358 138" fill="none" aria-hidden="true"><line class="grid" x1="44" y1="10.00" x2="350" y2="10.00"/>
+<line class="grid" x1="44" y1="53.20" x2="350" y2="53.20"/>
+<line class="grid" x1="44" y1="96.40" x2="350" y2="96.40"/><text class="axis" x="4" y="14.00">80,000</text>
+<text class="axis" x="4" y="57.20">72,000</text>
+<text class="axis" x="4" y="100.40">64,000</text><text class="axis" x="55.48" y="134" text-anchor="middle">8월</text>
+<text class="axis" x="147.27" y="134" text-anchor="middle">9월</text>
+<text class="axis" x="246.72" y="134" text-anchor="middle">10월</text>
+<text class="axis" x="330.88" y="134" text-anchor="middle">11월</text><path class="ma120" d="M47.83 84.04 L55.48 83.82 L63.12 83.61 L70.78 83.38 L78.42 83.18 L86.08 82.99 L93.73 82.80 L101.38 82.64 L109.03 82.50 L116.68 82.29 L124.33 82.05 L131.97 81.81 L139.62 81.59 L147.27 81.37 L154.93 81.19 L162.57 80.97 L170.22 80.77 L177.88 80.53 L185.53 80.26 L193.17 79.98 L200.82 79.68 L208.47 79.42 L216.12 79.13 L223.78 78.86 L231.43 78.58 L239.07 78.32 L246.72 78.11 L254.38 77.87 L262.03 77.68 L269.68 77.52 L277.32 77.33 L284.97 77.10 L292.62 76.87 L300.28 76.63 L307.93 76.41 L315.57 76.18 L323.23 75.98 L330.88 75.81 L338.52 75.58 L346.18 75.33"/><path class="ma60" d="M47.83 77.28 L55.48 77.08 L63.12 76.97 L70.78 76.83 L78.42 76.64 L86.08 76.55 L93.73 76.43 L101.38 76.40 L109.03 76.35 L116.68 76.16 L124.33 75.99 L131.97 75.88 L139.62 75.77 L147.27 75.71 L154.93 75.77 L162.57 75.79 L170.22 75.80 L177.88 75.69 L185.53 75.55 L193.17 75.39 L200.82 75.25 L208.47 75.15 L216.12 74.96 L223.78 74.75 L231.43 74.54 L239.07 74.32 L246.72 74.16 L254.38 73.99 L262.03 73.80 L269.68 73.67 L277.32 73.44 L284.97 73.14 L292.62 72.84 L300.28 72.57 L307.93 72.24 L315.57 71.95 L323.23 71.67 L330.88 71.45 L338.52 71.12 L346.18 70.79"/><path class="ma20" d="M47.83 78.12 L55.48 77.75 L63.12 77.27 L70.78 76.70 L78.42 76.45 L86.08 76.48 L93.73 76.22 L101.38 76.04 L109.03 75.72 L116.68 75.12 L124.33 74.42 L131.97 73.66 L139.62 72.82 L147.27 72.17 L154.93 71.86 L162.57 71.64 L170.22 71.61 L177.88 71.59 L185.53 71.49 L193.17 71.21 L200.82 70.91 L208.47 70.56 L216.12 70.02 L223.78 69.57 L231.43 69.14 L239.07 68.57 L246.72 68.26 L254.38 67.63 L262.03 67.21 L269.68 67.02 L277.32 66.91 L284.97 66.66 L292.62 66.44 L300.28 65.95 L307.93 65.09 L315.57 64.40 L323.23 63.62 L330.88 63.22 L338.52 62.85 L346.18 62.46"/><path class="ma5" d="M47.83 70.96 L55.48 69.94 L63.12 69.99 L70.78 70.83 L78.42 71.45 L86.08 72.89 L93.73 73.37 L101.38 74.37 L109.03 74.71 L116.68 73.67 L124.33 71.58 L131.97 70.45 L139.62 68.87 L147.27 68.38 L154.93 69.63 L162.57 71.12 L170.22 72.66 L177.88 73.16 L185.53 72.04 L193.17 70.08 L200.82 68.05 L208.47 65.75 L216.12 63.70 L223.78 63.15 L231.43 63.20 L239.07 63.52 L246.72 64.19 L254.38 64.79 L262.03 65.27 L269.68 65.19 L277.32 64.96 L284.97 64.05 L292.62 64.09 L300.28 63.33 L307.93 61.90 L315.57 61.09 L323.23 60.50 L330.88 60.30 L338.52 59.66 L346.18 59.54"/><path class="price-line" d="M47.83 69.18 L55.48 70.27 L63.12 71.28 L70.78 72.38 L78.42 74.14 L86.08 76.39 L93.73 72.68 L101.38 76.25 L109.03 74.10 L116.68 68.94 L124.33 65.95 L131.97 67.02 L139.62 68.33 L147.27 71.66 L154.93 75.17 L162.57 73.40 L170.22 74.76 L177.88 70.80 L185.53 66.06 L193.17 65.38 L200.82 63.25 L208.47 63.28 L216.12 60.53 L223.78 63.29 L231.43 65.67 L239.07 64.84 L246.72 66.61 L254.38 63.55 L262.03 65.69 L269.68 65.24 L277.32 63.69 L284.97 62.09 L292.62 63.76 L300.28 61.85 L307.93 58.09 L315.57 59.67 L323.23 59.11"/><path class="price-line price-tail is-up" d="M47.83 59.11 L55.48 62.80 L63.12 58.62 L70.78 57.52"/><circle class="price-dot" cx="346.18" cy="57.52" r="3"/></svg>
+<div class="chart-legend">
+  <span><i class="leg-swatch ma20"></i> MA20</span>
+  <span><i class="leg-swatch ma60"></i> MA60</span>
+  <span>005930 · 일봉</span>
+</div>
+</article>
+        </div>
+        <div class="state-col">
+          <div class="state-label">TagList</div>
+          <article class="agent-card">
+  <div class="comp-head">
+    <div class="comp-title">삼성전자 태그</div>
+    <div class="comp-type">TagList</div>
+  </div>
+  <div class="chips">
+  <span class="chip is-selected">외국인 5일 연속 순매수</span>
+  <span class="chip">거래량 20일 평균 상회</span>
+</div>
+<p class="chip-expl">최근 5거래일 동안 외국인 순매수 금액이 모두 양수입니다.</p>
+</article>
+        </div>
+      </div>
+      <div class="state-row mt-6">
+        <div class="state-col">
+          <div class="state-label">ThemeMap</div>
+          <article class="agent-card">
+  <div class="comp-head">
+    <div class="comp-title">테마 자금 흐름</div>
+    <div class="comp-type">ThemeMap</div>
+  </div>
+  <div class="theme-grid">
+<div class="theme-cell is-in is-lg">
+  <div class="th-name">AI</div>
+  <div class="th-meta"><span class="th-size">규모 큼</span><span class="is-up" style="color:var(--price-up)">유입 +</span></div>
+</div>
+<div class="theme-cell is-in is-lg">
+  <div class="th-name">메모리</div>
+  <div class="th-meta"><span class="th-size">규모 큼</span><span class="is-up" style="color:var(--price-up)">유입 +</span></div>
+</div>
+<div class="theme-cell is-in">
+  <div class="th-name">조선</div>
+  <div class="th-meta"><span class="th-size">규모 중간</span><span class="is-up" style="color:var(--price-up)">유입 +</span></div>
+</div>
+<div class="theme-cell is-out">
+  <div class="th-name">2차전지</div>
+  <div class="th-meta"><span class="th-size">규모 중간</span><span class="is-down" style="color:var(--price-down)">유출 −</span></div>
+</div>
+</div>
+<div class="comp-note">칸 크기는 테마 규모, 색은 최근 10일 자금 방향입니다. 빨강은 유입, 파랑은 유출입니다.</div>
+</article>
+        </div>
+        <div class="state-col">
+          <div class="state-label">RotationQuadrant</div>
+          <article class="agent-card">
+  <div class="comp-head">
+    <div class="comp-title">섹터 로테이션</div>
+    <div class="comp-type">RotationQuadrant</div>
+  </div>
+  <div class="rrg" aria-hidden="true">
+  <div class="rrg-q is-improving"><span class="q-lab">개선</span></div>
+  <div class="rrg-q is-leading"><span class="q-lab">선도</span></div>
+  <div class="rrg-q is-lagging"><span class="q-lab">침체</span></div>
+  <div class="rrg-q is-weakening"><span class="q-lab">약화</span></div>
+  <div class="rrg-axes"></div>
+  <div class="rrg-dot" style="left:72%;top:28%;"></div><div class="rrg-dot-lab" style="left:72%;top:28%;">반도체</div><div class="rrg-dot" style="left:28%;top:32%;"></div><div class="rrg-dot-lab" style="left:28%;top:32%;">자동차</div><div class="rrg-dot" style="left:66%;top:68%;"></div><div class="rrg-dot-lab" style="left:66%;top:68%;">금융</div><div class="rrg-dot" style="left:30%;top:74%;"></div><div class="rrg-dot-lab" style="left:30%;top:74%;">바이오</div><div class="rrg-dot" style="left:60%;top:40%;"></div><div class="rrg-dot-lab" style="left:60%;top:40%;">조선</div>
+</div>
+<div class="comp-note">가로축은 상대강도, 세로축은 모멘텀입니다. 우상은 선도, 우하는 약화, 좌하는 침체, 좌상은 개선입니다.</div>
+</article>
+        </div>
+      </div>
+      <div class="state-row mt-6">
+        <div class="state-col grow">
+          <div class="state-label">FilingCard</div>
+          <article class="agent-card">
+  <div class="comp-head">
+    <div class="comp-title">공시</div>
+    <div class="comp-type">FilingCard</div>
+  </div>
+  <div class="filing-body">
+  <div class="f-k">2026.11.21 · DART · 삼성전자</div>
+  <div class="f-h">연결재무제표기준영업(잠정)실적 (공정공시)</div>
+  <p class="f-s">3분기 잠정 실적이 공시되었습니다. 상세 수치는 공시 원문과 앱의 재무 데이터에서 확인하세요.</p>
+</div>
+</article>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">HypothesisCard</div>
+          <article class="agent-card">
+  <div class="comp-head">
+    <div class="comp-title">내 가설</div>
+    <div class="comp-type">HypothesisCard</div>
+  </div>
+  <p class="hypo-text">외국인 순매수가 이어지면, 삼성전자는 실적 시즌까지 강세를 보일 것이다.</p>
+<div class="kv"><span class="k">종목</span><span class="v">삼성전자 005930</span></div>
+<div class="kv"><span class="k">상태</span><span class="v"><span class="status-chip">관찰 중</span></span></div>
+<div class="kv"><span class="k">다음 검증</span><span class="v">오늘 장 마감 후</span></div>
+</article>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet-section">
+      <h2>주문서 · 결제 · 인증</h2>
+      <p class="sheet-note">OrderTicket은 미리 채워진 모의 주문입니다. 확인을 탭해야 실행되고, 그다음 생체인증·비밀번호 시트가 열립니다. ConfirmPayment는 구독 결제입니다. 알 수 없는 카드는 텍스트로 접습니다.</p>
+      <div class="state-row">
+        <div class="state-col grow">
+          <div class="state-label">OrderTicket · Default</div>
+          <article class="agent-card is-action">
+  <div class="comp-head">
+    <div class="comp-title">모의 주문서</div>
+    <div class="comp-type">OrderTicket</div>
+  </div>
+  <div class="kv"><span class="k">종목</span><span class="v">삼성전자 005930</span></div>
+<div class="kv"><span class="k">구분</span><span class="v">매수 · 모의투자</span></div>
+<div class="kv"><span class="k">수량</span><span class="v">10주</span></div>
+<div class="kv"><span class="k">가격</span><span class="v">지정가 71,200원</span></div>
+<div class="kv"><span class="k">예상 금액</span><span class="v">712,000원</span></div>
+<button class="btn btn-md btn-primary" type="button">탭해서 주문 확인</button>
+<p class="tap-hint">실행은 사용자가 이 버튼을 직접 탭할 때만 이루어집니다.</p>
+</article>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">ConfirmPayment</div>
+          <article class="agent-card is-action">
+  <div class="comp-head">
+    <div class="comp-title">구독 결제</div>
+    <div class="comp-type">ConfirmPayment</div>
+  </div>
+  <div class="kv"><span class="k">상품</span><span class="v">묘수 프리미엄</span></div>
+<div class="kv"><span class="k">결제 주기</span><span class="v">월간</span></div>
+<div class="kv"><span class="k">금액</span><span class="v">9,900원</span></div>
+<button class="btn btn-md btn-primary" type="button">탭해서 결제 확인</button>
+<p class="tap-hint">비밀번호·생체인증·결제 정보는 AI를 거치지 않습니다.</p>
+</article>
+        </div>
+      </div>
+      <div class="state-row mt-6">
+        <div class="state-col grow">
+          <div class="state-label">Unknown card · 텍스트 폴백</div>
+          <article class="agent-card is-fallback">
+  <div class="comp-head">
+    <div class="comp-title">알 수 없는 카드</div>
+    <div class="comp-type">Unknown</div>
+  </div>
+  <p class="t-body-md">이 카드 유형은 아직 화면에 그릴 수 없어요. 요약만 텍스트로 보여드릴게요.</p>
+<p class="comp-note">유형: SectorHeatmap. 반도체 업종 거래대금이 전일 대비 18% 늘었습니다.</p>
+</article>
+        </div>
+        <div class="state-col grow">
+          <div class="state-label">Auth sheet</div>
+          <div class="auth-sheet">
+  <div class="sheet-handle"></div>
+  <h3>주문 확인</h3>
+  <div class="sheet-sum">삼성전자 10주 · 지정가 71,200원<br>예상 금액 712,000원</div>
+  <div class="bio-icon" aria-hidden="true">
+  <svg viewBox="0 0 28 28" fill="none">
+    <path d="M14 24.5v-8.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M10.2 23.2c-1.1-2.6-1.7-5.2-1.7-7.6 0-3 2.4-5.4 5.5-5.4s5.5 2.4 5.5 5.4c0 2.4-.6 5-1.7 7.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M7.2 22.2c-1.5-3-2.3-6-2.3-8.8C4.9 8.3 9 4.5 14 4.5s9.1 3.8 9.1 8.9c0 2.8-.8 5.8-2.3 8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M4.6 21c-1.6-3.4-2.4-6.8-2.4-10.1C2.2 5 7.5 1.6 14 1.6S25.8 5 25.8 10.9c0 3.3-.8 6.7-2.4 10.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>
+</div>
+  <div class="bio-label">생체인증으로 확인</div>
+  <div class="bio-alt">또는 비밀번호 입력</div>
+  <p class="auth-note">인증 정보는 묘수(AI)를 거치지 않고, 결제사·증권 인증으로 바로 갑니다.</p>
+  <div class="sheet-actions">
+    <button class="btn btn-md btn-secondary" type="button">취소</button>
+    <button class="btn btn-md btn-primary" type="button">인증하기</button>
+  </div>
+</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
