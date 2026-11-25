@@ -59,6 +59,73 @@ flowchart LR
 
 pgvector는 PostgreSQL 확장이다. AI 태그 설명은 여기에 저장한다.
 
+## 대화형 UI (Generative UI / SDUI)
+
+앱 안 AI 에이전트는 글과 컴포넌트로 답한다. 에이전트는 JSON 컴포넌트 스펙을 돌려주고, 앱은 미리 만들어 둔 네이티브 컴포넌트로 그 스펙을 그린다. 스펙을 만드는 쪽이 생성형 UI이고, 채팅 안에서 그 스펙을 그리는 방식이 SDUI다.
+
+### 컴포넌트
+
+채팅이 그릴 수 있는 컴포넌트는 다음이다.
+
+| 이름 | 용도 | 주요 props |
+| --- | --- | --- |
+| `PriceChart` | 캔들 또는 라인 차트 | `symbol`, `range`, `interval`, `overlays`. 겹침 예는 MA |
+| `TagList` | 규칙 기반 종목 태그와 AI 설명 | `symbol` |
+| `ThemeMap` | 테마와 섹터의 자금 흐름 지도 | `market`, `period` |
+| `RotationQuadrant` | RRG 섹터 로테이션 4분면 | `universe`, `period` |
+| `FilingCard` | DART 또는 EDGAR 공시 요약 | `filingId` |
+| `HypothesisCard` | 사용자의 가설과 현재 상태 | `hypothesisId` |
+| `OrderTicket` | 값이 채워진 모의 매매 주문 | `symbol`, `side`, `qty`, `priceType` |
+| `ConfirmPayment` | 구독 또는 결제 확인 | `planId`, `amount` |
+
+### 스펙 예
+
+```json
+{
+  "type": "PriceChart",
+  "props": {
+    "symbol": "005930",
+    "range": "3M",
+    "overlays": ["MA20", "MA60"]
+  }
+}
+```
+
+### 원칙
+
+- LLM은 숫자를 만들지 않는다. 스펙에는 식별자와 선택지만 둔다. 실제 값은 앱이나 백엔드가 DB 또는 API에서 가져온다.
+- 백엔드는 컴포넌트마다 JSON Schema로 스펙을 검증한다. 스키마에는 버전이 있다. 앱은 모르는 타입이나 버전을 받으면 일반 텍스트로 보여 준다.
+- 주문과 결제는 에이전트가 실행하지 않는다. 에이전트는 `OrderTicket` 또는 `ConfirmPayment`에 값만 채운다. 실행은 사용자가 그 카드를 직접 눌렀을 때만 일어난다. 비밀번호, 생체 인증 정보, 결제 자격 증명은 카드에서 결제사 또는 KIS API로 바로 간다. 이 값은 LLM을 지나지 않는다. 프롬프트 인젝션과 할루시네이션이 실행에 닿지 않게 하려는 것이다.
+- 처음 범위는 모의 매매와 구독 결제다. 실제 증권 주문은 증권사 연동과 규제 요건을 검토한 뒤에 넣는다.
+
+### 흐름
+
+Spring Boot가 에이전트 도구 정의와 컴포넌트 스키마를 가진다. 에이전트는 그 도구를 호출한다. 도구는 컴포넌트 스펙을 돌려준다. 앱은 컴포넌트 타입마다 렌더러를 하나씩 가진다.
+
+```mermaid
+sequenceDiagram
+  actor User as 사용자
+  participant App as 앱
+  participant API as "agent API Spring Boot"
+  participant LLM as LLM
+  participant Data as "DB 또는 API"
+  participant Exec as "실행 API"
+
+  User->>App: 질문
+  App->>API: 요청
+  API->>LLM: 도구 호출
+  LLM-->>API: 컴포넌트 스펙
+  API->>API: JSON Schema 검증
+  API-->>App: 검증된 스펙
+  App->>Data: 렌더러가 데이터 조회
+  Data-->>App: 실제 값
+  App-->>User: 카드
+  User->>App: 카드에서 실행 확인
+  App->>Exec: 실행
+```
+
+렌더러는 스펙의 식별자로 데이터를 조회한다. 사용자가 카드를 확인하면 앱이 실행 API를 호출한다.
+
 ## 디자인
 
 로고는 소문자 손글씨다. 화면은 종이 질감, 가는 선, 올리브 그린 포인트 컬러를 쓴다. 톤은 미니멀한 tac 감성이다. 가격 색은 국내 관례를 따른다. 상승은 붉은 계열이고, 하락은 푸른 계열이다.
