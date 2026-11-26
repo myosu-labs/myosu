@@ -1,0 +1,50 @@
+# 문서
+
+초안이다. 구현 순서는 README 로드맵을 따른다. 지도와 태그가 먼저고, 자연어 스크리너가 다음이고, 가설 검증이 그다음이다.
+
+앱은 React Native, Expo, Expo Router, TypeScript다. 메인 API는 Kotlin, Spring Boot, Spring MVC, Hibernate다. 확정 시계열은 Spring Batch, JDBC batch, jOOQ가 넣는다. 실시간 시세는 별도 WebFlux 서비스라 이 초안에 없다.
+
+| 문서 | 내용 |
+| --- | --- |
+| [ERD](erd.md) | 테이블, 컬럼, 키, 인덱스, 저장소 |
+| [OpenAPI](../packages/schemas/openapi.yaml) | 홈, 종목, 테마, 대화, 가설, 모의 주문, 구독 |
+| [PriceChart](../packages/schemas/components/PriceChart.schema.json) | 차트 스펙. 버전 1 |
+| [TagList](../packages/schemas/components/TagList.schema.json) | 태그 스펙. 버전 1 |
+| [ThemeMap](../packages/schemas/components/ThemeMap.schema.json) | 테마 지도 스펙. 버전 1 |
+| [RotationQuadrant](../packages/schemas/components/RotationQuadrant.schema.json) | RRG 분면 스펙. 버전 1 |
+| [FilingCard](../packages/schemas/components/FilingCard.schema.json) | 공시 카드 스펙. 버전 1 |
+| [HypothesisCard](../packages/schemas/components/HypothesisCard.schema.json) | 가설 카드 스펙. 버전 1 |
+| [OrderTicket](../packages/schemas/components/OrderTicket.schema.json) | 모의 주문서 스펙. 버전 1. 주문은 만들지 않는다 |
+| [ConfirmPayment](../packages/schemas/components/ConfirmPayment.schema.json) | 결제 확인 스펙. 버전 1. 결제는 만들지 않는다 |
+
+채팅 응답의 `components`는 위 스키마의 `oneOf`다. 서버가 검증한다. 앱은 모르는 `type`이나 `version`이면 본문만 보여 준다.
+
+자연어 스크리너 전용 경로는 없다. TODO: 대화로만 둘지, 별도 검색 API를 둘지.
+
+## TODO
+
+팀이 정해야 하는 항목이다. 본문의 `TODO`와 같다.
+
+1. 로그인 수단. 초안은 이메일과 비밀번호, JWT 액세스, 서버 저장 리프레시다. 소셜 로그인, 토큰 수명, 클레임은 비어 있다.
+2. 투자 성향의 보기.
+3. 관심 목록을 여러 개 둘지.
+4. 금, 비트코인, 채권 시계열의 출처. KIS로 안 되면 홈 카드에서 뺀다.
+5. 수정주가와 원주가. 차트가 어느 쪽을 쓰는지.
+6. KIS 종목코드, DART `corp_code`, EDGAR CIK 매핑을 누가 운영하는지. 미국 종목코드 필드 이름.
+7. 같은 티커가 국내와 미국에 있을 때 `market`을 필수로 할지.
+8. 분봉 API. 메인 API는 `1d`와 `1w`만 준다.
+9. 환율을 매매기준율만 둘지.
+10. DART 계정코드와 EDGAR XBRL을 `financial_facts.concept`에 대응시키는 표.
+11. 태그 규칙의 소유와 `#기대감 매우높음`의 판정. 규칙이 없으면 지표 컬럼을 추가하지 않는다.
+12. `down_week_streak`의 주가 기준과 주간 경계.
+13. 테마 구성 종목을 사람이 정할지, 규칙으로 정할지.
+14. RRG 벤치마크, 창 길이, `flow_amount`의 정의.
+15. 임베딩 모델과 차원. `vector(1536)`은 자리표시자다.
+16. 종목에 묶이지 않은 문장 가설을 허용할지. 스키마는 허용한다. `confirmed`와 `weakened`의 판정 규칙.
+17. 모의 시작 예수금, 체결가 출처, 지정가 체결 규칙, 실현손익 행.
+18. `OrderTicket.qty`를 에이전트가 채울 수 있게 둘지. 지정가 가격은 스펙에 없다.
+19. `ConfirmPayment.amount`를 스펙에서 뺄지. 서버는 `plans.amount`만 청구한다.
+20. 결제 대행사와 콜백 계약.
+21. 배치 크론과 휴장 달력. 국내 장과 미국 장을 나눈다.
+22. 장중 현재가를 Redis에 둘지. 두더라도 일봉 원장은 아니다.
+23. 채팅 도구 호출 원문과 보관 기간.

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.myosu.invalid/components/ThemeMap.schema.json",
+  "title": "ThemeMap",
+  "description": "테마와 섹터의 자금 흐름 지도 스펙. 규모와 흐름 숫자는 넣지 않는다. 앱이 market과 period로 테마 API를 조회한다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "version", "props"],
+  "properties": {
+    "type": {
+      "const": "ThemeMap"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "description": "스키마 버전. 앱이 이 값을 모르면 카드를 그리지 않고 본문만 보여 준다."
+    },
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["market", "period"],
+      "properties": {
+        "market": {
+          "type": "string",
+          "enum": ["KR", "US"]
+        },
+        "period": {
+          "type": "string",
+          "enum": ["1D", "1W", "1M", "3M", "6M", "1Y"],
+          "description": "TODO: 테마 지도가 실제로 허용하는 기간은 아직이다. 1D는 빠질 수 있다."
+        }
+      }
+    }
+  }
+}

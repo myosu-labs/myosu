@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.myosu.invalid/components/PriceChart.schema.json",
+  "title": "PriceChart",
+  "description": "캔들 또는 라인 차트 스펙. 시세 숫자는 넣지 않는다. 앱이 symbol로 캔들을 조회한다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "version", "props"],
+  "properties": {
+    "type": {
+      "const": "PriceChart"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "description": "스키마 버전. 앱이 이 값을 모르면 카드를 그리지 않고 본문만 보여 준다."
+    },
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["symbol"],
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "description": "시장 티커. 예는 005930이다."
+        },
+        "market": {
+          "type": "string",
+          "enum": ["KR", "US"],
+          "description": "생략하면 KR로 찾는다. TODO: 같은 티커가 두 시장에 있으면 필수인지 정한다."
+        },
+        "range": {
+          "type": "string",
+          "enum": ["1D", "5D", "1M", "3M", "6M", "1Y", "5Y"],
+          "description": "조회 구간. 예는 3M이다."
+        },
+        "interval": {
+          "type": "string",
+          "enum": ["1m", "5m", "15m", "1d", "1w"],
+          "description": "1d와 1w는 메인 API의 일봉이다. 분봉은 실시간 시세 서비스다. TODO: 그 계약은 이 저장소 초안에 없다."
+        },
+        "chartType": {
+          "type": "string",
+          "enum": ["candle", "line"],
+          "default": "candle"
+        },
+        "overlays": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["MA5", "MA20", "MA60", "MA120"]
+          },
+          "description": "이동평균 겹침. 값은 지표 테이블에서 가져온다."
+        }
+      }
+    }
+  }
+}
