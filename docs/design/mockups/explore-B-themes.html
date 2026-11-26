@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>묘수 · 탐색 · 테마</title>
+  <link rel="stylesheet" href="../tokens/theme.css" />
+  <link rel="stylesheet" href="../components/components.css" />
+</head>
+<body class="themed screen">
+  <div class="phone is-tall" id="screen">
+    <div class="status">
+  <div class="time">14:10</div>
+  <div class="icons" aria-hidden="true">
+    <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.6"/><rect x="4.5" y="5" width="3" height="7" rx="0.6"/><rect x="9" y="2.5" width="3" height="9.5" rx="0.6"/><rect x="13.5" y="0" width="3" height="12" rx="0.6"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 8.2A7.2 7.2 0 0 1 8 4.4a7.2 7.2 0 0 1 7 3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.4 9.4A4.5 4.5 0 0 1 8 6.8a4.5 4.5 0 0 1 4.6 2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1.1" fill="currentColor"/></svg>
+    <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="1" width="21" height="10" rx="2.2" stroke="currentColor" stroke-width="1"/><rect x="2" y="2.5" width="16" height="7" rx="1.2" fill="currentColor"/><path d="M23 4.2v3.6c.9-.4.9-3.2 0-3.6Z" fill="currentColor"/></svg>
+  </div>
+</div>
+    <header class="header is-explore">
+      <div class="seg" role="tablist" aria-label="탐색 구분">
+        <div class="seg-item">자산</div>
+        <div class="seg-item is-active">테마</div>
+        <div class="seg-item">섹터</div>
+      </div>
+      <button class="icon-btn" type="button" aria-label="검색"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.4" stroke="currentColor" stroke-width="1.4"/><path d="M10.4 10.4 13.2 13.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+    </header>
+    <main class="body">
+<div class="section-row is-first">
+        <h2 class="section-title">테마 자금 흐름</h2>
+        <span class="side">최근 10일</span>
+      </div>
+      <p class="flow-summary">칸 넓이는 거래대금 비중이고, 색은 순유입·순유출입니다. 기타는 인터넷·바이오 등입니다.</p>
+<div class="theme-treemap is-large" aria-label="테마 거래대금 비중 트리맵">
+        <div class="theme-tile is-selected is-lg is-in-strong" style="left:0.0000%;top:0.0000%;width:52.0000%;height:61.5385%;">
+          <div class="th-name">AI</div>
+          <div class="th-pct">32%</div>
+        </div>
+        <div class="theme-tile is-lg is-in-strong" style="left:0.0000%;top:61.5385%;width:52.0000%;height:38.4615%;">
+          <div class="th-name">메모리</div>
+          <div class="th-pct">20%</div>
+        </div>
+        <div class="theme-tile is-lg is-flat" style="left:52.0000%;top:0.0000%;width:24.8276%;height:60.4167%;">
+          <div class="th-name">기타</div>
+          <div class="th-pct">15%</div>
+        </div>
+        <div class="theme-tile is-lg is-in-mid" style="left:76.8276%;top:0.0000%;width:23.1724%;height:60.4167%;">
+          <div class="th-name">조선</div>
+          <div class="th-pct">14%</div>
+        </div>
+        <div class="theme-tile is-out-mid" style="left:52.0000%;top:60.4167%;width:27.7895%;height:39.5833%;">
+          <div class="th-name">2차전지</div>
+          <div class="th-pct">11%</div>
+        </div>
+        <div class="theme-tile is-in-weak" style="left:79.7895%;top:60.4167%;width:20.2105%;height:39.5833%;">
+          <div class="th-name">자동차</div>
+          <div class="th-pct">8%</div>
+        </div>
+      </div>
+      <div class="list-head">
+        <h3 class="list-title">AI · 관련 종목</h3>
+        <span class="side">오늘</span>
+      </div>
+      <div class="list-wrap stock-list">
+        <div class="list-row">
+          <div class="left"><div><span class="s-name">삼성전자</span><span class="s-code">005930</span></div><div class="chips"><span class="chip">외국인 5일 연속 순매수</span></div></div>
+          <div class="right">
+            <div class="s-price is-up">71,200</div>
+            <div class="change change-sm is-up">+1.71%</div>
+          </div>
+        </div>
+        <div class="list-row">
+          <div class="left"><div><span class="s-name">SK하이닉스</span><span class="s-code">000660</span></div><div class="chips"><span class="chip">메모리 테마 유입</span></div></div>
+          <div class="right">
+            <div class="s-price is-up">178,500</div>
+            <div class="change change-sm is-up">+2.35%</div>
+          </div>
+        </div>
+        <button class="more-row is-card" type="button">더보기</button>
+      </div>
+    </main>
+    <div class="dock">
+<nav class="island island-tabs" aria-label="하단 탐색">
+  <div class="island-tab">
+    <svg viewBox="0 0 22 22" fill="none"><path d="M3.5 10.2 11 3.8l7.5 6.4V18a1.2 1.2 0 0 1-1.2 1.2H4.7A1.2 1.2 0 0 1 3.5 18V10.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 19.2v-5.2h5v5.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    <span class="t-label">홈</span>
+  </div>
+  <div class="island-tab is-active">
+    <svg viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="7.2" stroke="currentColor" stroke-width="1.5"/><path d="M11 3.8v14.4M3.8 11h14.4" stroke="currentColor" stroke-width="1.5"/><path d="M5.6 6.8c1.6 1.2 3.4 1.8 5.4 1.8s3.8-.6 5.4-1.8M5.6 15.2c1.6-1.2 3.4-1.8 5.4-1.8s3.8.6 5.4 1.8" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span class="t-label">탐색</span>
+  </div>
+  <div class="island-tab">
+    <svg viewBox="0 0 22 22" fill="none"><path d="M5 16.5 3.8 19l3.2-.8" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.4 15.7A6.8 6.8 0 1 1 16 16.4l2.2 2.1-3-.6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    <span class="t-label">묘수</span>
+  </div>
+  <div class="island-tab">
+    <svg viewBox="0 0 22 22" fill="none"><path d="M11 3.5 12.4 8h4.8l-3.9 3 1.5 4.6L11 13.3 7.2 15.6 8.7 11l-3.9-3h4.8L11 3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    <span class="t-label">내 가설</span>
+  </div></nav>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+</body>
+</html>

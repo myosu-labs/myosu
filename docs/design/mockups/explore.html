@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=390, initial-scale=1" />
+  <title>묘수 · 탐색</title>
+  <link rel="stylesheet" href="../tokens/theme.css" />
+  <link rel="stylesheet" href="../components/components.css" />
+</head>
+<body class="themed screen">
+  <div class="phone is-tall" id="screen">
+    <div class="status">
+  <div class="time">14:10</div>
+  <div class="icons" aria-hidden="true">
+    <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.6"/><rect x="4.5" y="5" width="3" height="7" rx="0.6"/><rect x="9" y="2.5" width="3" height="9.5" rx="0.6"/><rect x="13.5" y="0" width="3" height="12" rx="0.6"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 8.2A7.2 7.2 0 0 1 8 4.4a7.2 7.2 0 0 1 7 3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.4 9.4A4.5 4.5 0 0 1 8 6.8a4.5 4.5 0 0 1 4.6 2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1.1" fill="currentColor"/></svg>
+    <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="1" width="21" height="10" rx="2.2" stroke="currentColor" stroke-width="1"/><rect x="2" y="2.5" width="16" height="7" rx="1.2" fill="currentColor"/><path d="M23 4.2v3.6c.9-.4.9-3.2 0-3.6Z" fill="currentColor"/></svg>
+  </div>
+</div>
+    <header class="header">
+      <div class="brand">탐색</div>
+    </header>
+    <main class="body">
+      <div class="search-bar" role="search">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.4" stroke="currentColor" stroke-width="1.4"/><path d="M10.4 10.4 13.2 13.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span class="ph">종목, 테마, 또는 말로 찾아보세요</span>
+      </div>
+      <div class="chips">
+        <span class="chip">외국인이 5일 연속 사는 반도체 종목</span>
+      </div>
+
+      <div class="section-row">
+        <h1 class="section-title">자산 흐름</h1>
+        <span class="side">오늘</span>
+      </div>
+      <p class="flow-summary">오늘은 주식과 금으로 돈이 몰렸어요.</p>
+      <div class="asset-strip">
+        <div class="asset-cell is-in">
+          <div class="a-name">주식</div>
+          <div class="a-chg change is-up">+0.70%</div>
+          <div class="a-flow change is-up">유입 +</div>
+        </div>
+        <div class="asset-cell is-in">
+          <div class="a-name">금</div>
+          <div class="a-chg change is-up">+0.42%</div>
+          <div class="a-flow change is-up">유입 +</div>
+        </div>
+        <div class="asset-cell is-out">
+          <div class="a-name">BTC</div>
+          <div class="a-chg change is-down">−1.25%</div>
+          <div class="a-flow change is-down">유출 −</div>
+        </div>
+        <div class="asset-cell is-out">
+          <div class="a-name">채권</div>
+          <div class="a-chg change is-down">−0.18%</div>
+          <div class="a-flow change is-down">유출 −</div>
+        </div>
+      </div>
+
+      <div class="section-row">
+        <h2 class="section-title">테마 자금 흐름</h2>
+        <span class="side">최근 10일</span>
+      </div>
+      <p class="flow-summary">칸 넓이는 거래대금 비중이고, 색은 순유입·순유출입니다. 기타는 인터넷·바이오 등입니다.</p>
+      <div class="theme-treemap" aria-label="테마 거래대금 비중 트리맵">
+        <div class="theme-tile is-in-strong" style="left:0.0000%;top:0.0000%;width:52.0000%;height:61.5385%;">
+          <div class="th-name">AI</div>
+          <div class="th-pct">32%</div>
+        </div>
+        <div class="theme-tile is-in-strong" style="left:0.0000%;top:61.5385%;width:52.0000%;height:38.4615%;">
+          <div class="th-name">메모리</div>
+          <div class="th-pct">20%</div>
+        </div>
+        <div class="theme-tile is-flat" style="left:52.0000%;top:0.0000%;width:24.8276%;height:60.4167%;">
+          <div class="th-name">기타</div>
+          <div class="th-pct">15%</div>
+        </div>
+        <div class="theme-tile is-in-mid" style="left:76.8276%;top:0.0000%;width:23.1724%;height:60.4167%;">
+          <div class="th-name">조선</div>
+          <div class="th-pct">14%</div>
+        </div>
+        <div class="theme-tile is-out-mid" style="left:52.0000%;top:60.4167%;width:27.7895%;height:39.5833%;">
+          <div class="th-name">2차전지</div>
+          <div class="th-pct">11%</div>
+        </div>
+        <div class="theme-tile is-in-weak" style="left:79.7895%;top:60.4167%;width:20.2105%;height:39.5833%;">
+          <div class="th-name">자동차</div>
+          <div class="th-pct">8%</div>
+        </div>
+      </div>
+
+      <div class="section-row">
+        <h2 class="section-title">섹터 로테이션</h2>
+        <span class="side">최근 8주</span>
+      </div>
+      <p class="flow-summary">반도체는 개선에서 <strong>선도</strong>로 이동하고 있어요.</p>
+      <div class="rrg">
+        <div class="rrg-q is-improving"><span class="q-lab">개선</span></div>
+        <div class="rrg-q is-leading"><span class="q-lab">선도</span></div>
+        <div class="rrg-q is-lagging"><span class="q-lab">침체</span></div>
+        <div class="rrg-q is-weakening"><span class="q-lab">약화</span></div>
+        <div class="rrg-axes"></div>
+<svg class="rrg-plot" viewBox="0 0 350 240" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="rrg-g-auto" gradientUnits="userSpaceOnUse" x1="133.00" y1="163.20" x2="98.00" y2="76.80"><stop offset="0" stop-color="var(--rrg-trail-muted)" stop-opacity="var(--rrg-trail-muted-op-start)"/><stop offset="1" stop-color="var(--rrg-trail-muted)" stop-opacity="var(--rrg-trail-muted-op-end)"/></linearGradient>
+    <linearGradient id="rrg-g-fin" gradientUnits="userSpaceOnUse" x1="259.00" y1="91.20" x2="231.00" y2="163.20"><stop offset="0" stop-color="var(--rrg-trail-muted)" stop-opacity="var(--rrg-trail-muted-op-start)"/><stop offset="1" stop-color="var(--rrg-trail-muted)" stop-opacity="var(--rrg-trail-muted-op-end)"/></linearGradient>
+    <linearGradient id="rrg-g-ship" gradientUnits="userSpaceOnUse" x1="164.50" y1="115.20" x2="210.00" y2="96.00"><stop offset="0" stop-color="var(--rrg-trail-muted)" stop-opacity="var(--rrg-trail-muted-op-start)"/><stop offset="1" stop-color="var(--rrg-trail-muted)" stop-opacity="var(--rrg-trail-muted-op-end)"/></linearGradient>
+    <linearGradient id="rrg-g-semi" gradientUnits="userSpaceOnUse" x1="147.00" y1="120.00" x2="252.00" y2="67.20"><stop offset="0" stop-color="var(--rrg-trail)" stop-opacity="var(--rrg-trail-op-start)"/><stop offset="1" stop-color="var(--rrg-trail)" stop-opacity="var(--rrg-trail-op-end)"/></linearGradient>
+  </defs>
+  <path class="rrg-trail is-muted" d="M 133.00,163.20 C 131.83,161.60 128.33,157.60 126.00,153.60 C 123.67,149.60 121.33,144.00 119.00,139.20 C 116.67,134.40 114.33,129.60 112.00,124.80 C 109.67,120.00 107.33,115.20 105.00,110.40 C 102.67,105.60 99.75,100.40 98.00,96.00 C 96.25,91.60 94.50,87.20 94.50,84.00 C 94.50,80.80 97.42,78.00 98.00,76.80" stroke="url(#rrg-g-auto)"/>
+  <circle class="rrg-tail-dot is-muted is-old" cx="133.00" cy="163.20"/>
+  <circle class="rrg-tail-dot is-muted is-old" cx="126.00" cy="153.60"/>
+  <circle class="rrg-tail-dot is-muted is-old" cx="119.00" cy="139.20"/>
+  <circle class="rrg-tail-dot is-muted is-mid" cx="112.00" cy="124.80"/>
+  <circle class="rrg-tail-dot is-muted is-mid" cx="105.00" cy="110.40"/>
+  <circle class="rrg-tail-dot is-muted is-late" cx="98.00" cy="96.00"/>
+  <circle class="rrg-tail-dot is-muted is-late" cx="94.50" cy="84.00"/>
+  <circle class="rrg-head is-muted" cx="98.00" cy="76.80"/>
+  <text class="rrg-plot-lab is-muted" x="90.00" y="68.80" text-anchor="end" dominant-baseline="middle">자동차</text>
+  <path class="rrg-trail is-muted" d="M 259.00,91.20 C 259.00,93.60 259.58,100.80 259.00,105.60 C 258.42,110.40 256.67,115.60 255.50,120.00 C 254.33,124.40 253.75,128.00 252.00,132.00 C 250.25,136.00 247.33,140.40 245.00,144.00 C 242.67,147.60 239.75,151.20 238.00,153.60 C 236.25,156.00 235.67,156.80 234.50,158.40 C 233.33,160.00 231.58,162.40 231.00,163.20" stroke="url(#rrg-g-fin)"/>
+  <circle class="rrg-tail-dot is-muted is-old" cx="259.00" cy="91.20"/>
+  <circle class="rrg-tail-dot is-muted is-old" cx="259.00" cy="105.60"/>
+  <circle class="rrg-tail-dot is-muted is-old" cx="255.50" cy="120.00"/>
+  <circle class="rrg-tail-dot is-muted is-mid" cx="252.00" cy="132.00"/>
+  <circle class="rrg-tail-dot is-muted is-mid" cx="245.00" cy="144.00"/>
+  <circle class="rrg-tail-dot is-muted is-late" cx="238.00" cy="153.60"/>
+  <circle class="rrg-tail-dot is-muted is-late" cx="234.50" cy="158.40"/>
+  <circle class="rrg-head is-muted" cx="231.00" cy="163.20"/>
+  <text class="rrg-plot-lab is-muted" x="223.00" y="179.20" text-anchor="end" dominant-baseline="middle">금융</text>
+  <path class="rrg-trail is-muted" d="M 164.50,115.20 C 165.67,114.40 168.58,112.00 171.50,110.40 C 174.42,108.80 179.08,106.80 182.00,105.60 C 184.92,104.40 186.67,104.00 189.00,103.20 C 191.33,102.40 193.67,101.60 196.00,100.80 C 198.33,100.00 201.25,99.20 203.00,98.40 C 204.75,97.60 205.33,96.40 206.50,96.00 C 207.67,95.60 209.42,96.00 210.00,96.00" stroke="url(#rrg-g-ship)"/>
+  <circle class="rrg-tail-dot is-muted is-old" cx="164.50" cy="115.20"/>
+  <circle class="rrg-tail-dot is-muted is-old" cx="171.50" cy="110.40"/>
+  <circle class="rrg-tail-dot is-muted is-old" cx="182.00" cy="105.60"/>
+  <circle class="rrg-tail-dot is-muted is-mid" cx="189.00" cy="103.20"/>
+  <circle class="rrg-tail-dot is-muted is-mid" cx="196.00" cy="100.80"/>
+  <circle class="rrg-tail-dot is-muted is-late" cx="203.00" cy="98.40"/>
+  <circle class="rrg-tail-dot is-muted is-late" cx="206.50" cy="96.00"/>
+  <circle class="rrg-head is-muted" cx="210.00" cy="96.00"/>
+  <text class="rrg-plot-lab is-muted" x="218.00" y="112.00" text-anchor="start" dominant-baseline="middle">조선</text>
+  <path class="rrg-trail" d="M 147.00,120.00 C 148.75,117.60 152.83,110.40 157.50,105.60 C 162.17,100.80 169.17,95.60 175.00,91.20 C 180.83,86.80 186.67,82.80 192.50,79.20 C 198.33,75.60 204.17,72.00 210.00,69.60 C 215.83,67.20 222.25,66.00 227.50,64.80 C 232.75,63.60 237.42,62.00 241.50,62.40 C 245.58,62.80 250.25,66.40 252.00,67.20" stroke="url(#rrg-g-semi)"/>
+  <circle class="rrg-tail-dot is-old" cx="147.00" cy="120.00"/>
+  <circle class="rrg-tail-dot is-old" cx="157.50" cy="105.60"/>
+  <circle class="rrg-tail-dot is-old" cx="175.00" cy="91.20"/>
+  <circle class="rrg-tail-dot is-mid" cx="192.50" cy="79.20"/>
+  <circle class="rrg-tail-dot is-mid" cx="210.00" cy="69.60"/>
+  <circle class="rrg-tail-dot is-late" cx="227.50" cy="64.80"/>
+  <circle class="rrg-tail-dot is-late" cx="241.50" cy="62.40"/>
+  <circle class="rrg-head" cx="252.00" cy="67.20"/>
+  <text class="rrg-plot-lab" x="268.00" y="53.20" text-anchor="start" dominant-baseline="middle">반도체</text>
+</svg>
+      </div>
+      <div class="chips" aria-label="섹터 선택">
+        <span class="chip is-selected">반도체</span>
+        <span class="chip">조선</span>
+        <span class="chip">자동차</span>
+        <span class="chip">금융</span>
+      </div>
+    </main>
+    <div class="dock">
+      <nav class="island island-tabs" aria-label="하단 탐색">
+  <div class="island-tab">
+    <svg viewBox="0 0 22 22" fill="none"><path d="M3.5 10.2 11 3.8l7.5 6.4V18a1.2 1.2 0 0 1-1.2 1.2H4.7A1.2 1.2 0 0 1 3.5 18V10.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 19.2v-5.2h5v5.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    <span class="t-label">홈</span>
+  </div>
+  <div class="island-tab is-active">
+    <svg viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="7.2" stroke="currentColor" stroke-width="1.5"/><path d="M11 3.8v14.4M3.8 11h14.4" stroke="currentColor" stroke-width="1.5"/><path d="M5.6 6.8c1.6 1.2 3.4 1.8 5.4 1.8s3.8-.6 5.4-1.8M5.6 15.2c1.6-1.2 3.4-1.8 5.4-1.8s3.8.6 5.4 1.8" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span class="t-label">탐색</span>
+  </div>
+  <div class="island-tab">
+    <svg viewBox="0 0 22 22" fill="none"><path d="M5 16.5 3.8 19l3.2-.8" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.4 15.7A6.8 6.8 0 1 1 16 16.4l2.2 2.1-3-.6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    <span class="t-label">묘수</span>
+  </div>
+  <div class="island-tab">
+    <svg viewBox="0 0 22 22" fill="none"><path d="M11 3.5 12.4 8h4.8l-3.9 3 1.5 4.6L11 13.3 7.2 15.6 8.7 11l-3.9-3h4.8L11 3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    <span class="t-label">내 가설</span>
+  </div>
+</nav>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+</body>
+</html>

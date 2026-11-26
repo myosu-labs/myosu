@@ -1,0 +1,87 @@
+{
+  "$description": "REFERENCE ONLY. Avatar motion tokens kept for icon/avatar-anim.html and icon/anim/* — not part of the main token set. The user will author the final animation separately.",
+  "brand": {
+    "avatar": {
+      "motion": {
+        "$description": "Living avatar motion. CSS/SVG keyframes. Honor prefers-reduced-motion.",
+        "blinkPeriod": {
+          "$type": "duration",
+          "$value": "5s",
+          "$description": "Idle blink cycle. Close around 88–96% of the period."
+        },
+        "blinkClose": {
+          "$type": "duration",
+          "$value": "120ms"
+        },
+        "blinkScaleY": {
+          "$value": "0.1"
+        },
+        "breatheDuration": {
+          "$type": "duration",
+          "$value": "3.2s"
+        },
+        "breatheScale": {
+          "$value": "1.03"
+        },
+        "breatheOffset": {
+          "$type": "dimension",
+          "$value": "2px"
+        },
+        "lookDuration": {
+          "$type": "duration",
+          "$value": "2.4s"
+        },
+        "lookTravel": {
+          "$type": "dimension",
+          "$value": "18px",
+          "$description": "Eye drift distance in CSS px at the 32px avatar size."
+        },
+        "twitchDuration": {
+          "$type": "duration",
+          "$value": "2.8s"
+        },
+        "twitchAngle": {
+          "$type": "angle",
+          "$value": "6deg"
+        },
+        "bobDuration": {
+          "$type": "duration",
+          "$value": "1.6s"
+        },
+        "bobOffset": {
+          "$type": "dimension",
+          "$value": "4px"
+        },
+        "doneDuration": {
+          "$type": "duration",
+          "$value": "900ms"
+        },
+        "perkAngle": {
+          "$type": "angle",
+          "$value": "7deg"
+        },
+        "listenTilt": {
+          "$type": "angle",
+          "$value": "5deg"
+        },
+        "listenLookX": {
+          "$type": "dimension",
+          "$value": "3px"
+        },
+        "listenLookY": {
+          "$type": "dimension",
+          "$value": "4px"
+        },
+        "ease": {
+          "$value": "cubic-bezier(0.4, 0, 0.2, 1)"
+        },
+        "easeInOut": {
+          "$value": "cubic-bezier(0.45, 0, 0.55, 1)"
+        },
+        "easeOut": {
+          "$value": "cubic-bezier(0.16, 1, 0.3, 1)"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>묘수 · 앱 아이콘 시안</title>
+  <link rel="stylesheet" href="../tokens/theme.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg-muted);
+      color: var(--text-primary);
+    }
+    body {
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: geometricPrecision;
+      word-break: keep-all;
+    }
+    #page {
+      width: 1360px;
+      padding: var(--space-12) var(--space-12) var(--space-16);
+      background: var(--bg-muted);
+    }
+    .kicker {
+      font-size: var(--font-size-body-sm);
+      line-height: var(--line-height-body-sm);
+      font-weight: var(--font-weight-medium);
+      letter-spacing: var(--letter-spacing-body);
+      color: var(--text-tertiary);
+      margin-bottom: var(--space-2);
+    }
+    h1 {
+      font-size: var(--font-size-display-sm);
+      line-height: var(--line-height-display-sm);
+      font-weight: var(--font-weight-bold);
+      letter-spacing: var(--letter-spacing-display);
+      color: var(--text-primary);
+      margin-bottom: var(--space-3);
+    }
+    .lede {
+      max-width: 920px;
+      font-size: var(--font-size-body-lg);
+      line-height: var(--line-height-body-lg);
+      letter-spacing: var(--letter-spacing-body);
+      color: var(--text-secondary);
+      margin-bottom: var(--space-10);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-8);
+    }
+    .card {
+      background: var(--surface-default);
+      border-radius: var(--radius-xl);
+      padding: var(--space-6);
+      box-shadow: var(--elev-md);
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin-bottom: var(--space-5);
+    }
+    .letter {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-full);
+      background: var(--brand-muted);
+      color: var(--text-brand);
+      font-size: var(--font-size-body-sm);
+      line-height: 28px;
+      font-weight: var(--font-weight-bold);
+      text-align: center;
+      flex: 0 0 28px;
+    }
+    .name {
+      font-size: var(--font-size-title-sm);
+      line-height: var(--line-height-title-sm);
+      font-weight: var(--font-weight-semibold);
+      letter-spacing: var(--letter-spacing-title);
+    }
+    .badge {
+      margin-left: auto;
+      font-size: var(--font-size-body-sm);
+      line-height: var(--line-height-body-sm);
+      font-weight: var(--font-weight-semibold);
+      color: var(--chip-text-selected);
+      background: var(--chip-bg-selected);
+      border-radius: var(--chip-radius);
+      padding: 4px 10px;
+    }
+    .icon-lg {
+      width: 240px;
+      height: 240px;
+      display: block;
+      margin: 0 auto;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.14));
+    }
+    .desc {
+      margin-top: var(--space-5);
+      font-size: var(--font-size-body-md);
+      line-height: var(--line-height-body-md);
+      letter-spacing: var(--letter-spacing-body);
+      color: var(--text-secondary);
+    }
+    .sizes {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--space-6);
+      margin-top: var(--space-5);
+      padding-top: var(--space-5);
+      border-top: var(--border-width-thin) solid var(--border-subtle);
+    }
+    .size {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .size img {
+      display: block;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.12));
+    }
+    .size figcaption,
+    .size-label {
+      font-size: var(--font-size-body-sm);
+      line-height: var(--line-height-body-sm);
+      color: var(--text-tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+    .section {
+      margin-top: var(--space-14);
+    }
+    .section h2 {
+      font-size: var(--font-size-title-lg);
+      line-height: var(--line-height-title-lg);
+      font-weight: var(--font-weight-bold);
+      letter-spacing: var(--letter-spacing-title);
+      margin-bottom: var(--space-2);
+    }
+    .section .lede {
+      margin-bottom: var(--space-8);
+    }
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-8);
+    }
+    .avatar-card {
+      background: var(--surface-default);
+      border-radius: var(--radius-xl);
+      padding: var(--space-6);
+      box-shadow: var(--elev-md);
+    }
+    .avatar-row {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--space-6);
+      margin-top: var(--space-5);
+    }
+    .avatar-row img {
+      display: block;
+    }
+    .avatar-on-dark {
+      background: var(--bg-inverse);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+    }
+    .note {
+      margin-top: var(--space-10);
+      font-size: var(--font-size-body-sm);
+      line-height: var(--line-height-body-sm);
+      color: var(--text-tertiary);
+    }
+  </style>
+</head>
+<body class="themed preview">
+  <div id="page">
+    <div class="kicker">Myosu · Brand · App icon</div>
+    <h1>묘수 앱 아이콘 시안</h1>
+    <p class="lede">표지의 고양이 앞발에서 출발한 단순한 그림 아이콘입니다. 표지를 그대로 베끼지 않았고, 기하학적인 면과 원으로 새로 그렸습니다. 기본 바탕은 브랜드 틸(#0E7C72), 그림은 흰색입니다. 큰 아이콘은 iOS 스쿼클(1024px)이고, 아래 작은 크기는 홈(60), 검색(40), 설정(29)에서의 가독성 확인용입니다.</p>
+
+    <div class="grid">
+      <article class="card">
+        <div class="head">
+          <span class="letter">A</span>
+          <span class="name">떠오르는 앞발</span>
+          <span class="badge">추천</span>
+        </div>
+        <img class="icon-lg" src="svg/option-a.svg" width="240" height="240" alt="시안 A, 틸 바탕에 아래에서 올라오는 흰 앞발" />
+        <p class="desc">틸 바탕에서 흰 앞발이 아래 끝에서 올라옵니다. 발가락 세 개가 위에 붙어 있고, 표지의 앞발 구도를 단순화한 시안입니다.</p>
+        <div class="sizes">
+          <div class="size"><img src="svg/option-a.svg" width="60" height="60" alt="" /><span class="size-label">60</span></div>
+          <div class="size"><img src="svg/option-a.svg" width="40" height="40" alt="" /><span class="size-label">40</span></div>
+          <div class="size"><img src="svg/option-a.svg" width="29" height="29" alt="" /><span class="size-label">29</span></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="head">
+          <span class="letter">B</span>
+          <span class="name">표지풍 윤곽</span>
+        </div>
+        <img class="icon-lg" src="svg/option-b.svg" width="240" height="240" alt="시안 B, 밝은 회색 바탕에 윤곽이 있는 앞발" />
+        <p class="desc">밝은 회색 바탕에 흰 앞발, 두꺼운 진한 윤곽, 아래쪽 회색 팔목입니다. 색 구성은 표지에 가장 가깝지만, 작은 크기에서는 윤곽만 남습니다.</p>
+        <div class="sizes">
+          <div class="size"><img src="svg/option-b.svg" width="60" height="60" alt="" /><span class="size-label">60</span></div>
+          <div class="size"><img src="svg/option-b.svg" width="40" height="40" alt="" /><span class="size-label">40</span></div>
+          <div class="size"><img src="svg/option-b.svg" width="29" height="29" alt="" /><span class="size-label">29</span></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="head">
+          <span class="letter">C</span>
+          <span class="name">발바닥 콩</span>
+        </div>
+        <img class="icon-lg" src="svg/option-c.svg" width="240" height="240" alt="시안 C, 틸 바탕에 흰 발바닥 콩" />
+        <p class="desc">위에서 본 발바닥입니다. 가운데 패드와 발가락 콩 네 개로, 작은 크기에서도 고양이 발로 가장 잘 읽힙니다. 표지 글자 옆에 있던 콩 마크에서 출발했습니다.</p>
+        <div class="sizes">
+          <div class="size"><img src="svg/option-c.svg" width="60" height="60" alt="" /><span class="size-label">60</span></div>
+          <div class="size"><img src="svg/option-c.svg" width="40" height="40" alt="" /><span class="size-label">40</span></div>
+          <div class="size"><img src="svg/option-c.svg" width="29" height="29" alt="" /><span class="size-label">29</span></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="head">
+          <span class="letter">D</span>
+          <span class="name">수를 두다</span>
+        </div>
+        <img class="icon-lg" src="svg/option-d.svg" width="240" height="240" alt="시안 D, 내려오는 앞발과 돌" />
+        <p class="desc">위에서 내려오는 앞발이 바둑돌처럼 수를 둡니다. 이름 ‘묘수’를 동작으로 표현한 시안이지만, 작은 크기에서는 형태가 잘 뭉개집니다.</p>
+        <div class="sizes">
+          <div class="size"><img src="svg/option-d.svg" width="60" height="60" alt="" /><span class="size-label">60</span></div>
+          <div class="size"><img src="svg/option-d.svg" width="40" height="40" alt="" /><span class="size-label">40</span></div>
+          <div class="size"><img src="svg/option-d.svg" width="29" height="29" alt="" /><span class="size-label">29</span></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="head">
+          <span class="letter">E</span>
+          <span class="name">앞발과 흐름</span>
+        </div>
+        <img class="icon-lg" src="svg/option-e.svg" width="240" height="240" alt="시안 E, 앞발과 상승 선" />
+        <p class="desc">A와 같은 앞발에, 오른쪽 위 빈 칸에 짧은 상승 선을 더했습니다. 시세 빨강은 쓰지 않았고, 선은 작은 크기에서 거의 보이지 않습니다.</p>
+        <div class="sizes">
+          <div class="size"><img src="svg/option-e.svg" width="60" height="60" alt="" /><span class="size-label">60</span></div>
+          <div class="size"><img src="svg/option-e.svg" width="40" height="40" alt="" /><span class="size-label">40</span></div>
+          <div class="size"><img src="svg/option-e.svg" width="29" height="29" alt="" /><span class="size-label">29</span></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="head">
+          <span class="letter">F</span>
+          <span class="name">가운데 앞발</span>
+        </div>
+        <img class="icon-lg" src="svg/option-f.svg" width="240" height="240" alt="시안 F, 가운데 놓인 완성형 앞발" />
+        <p class="desc">둥근 사각형 몸통 위에 발가락 세 개를 올린 완성형 마크입니다. 잘리지 않아서 앱 아이콘과 아바타에 같은 그림을 쓸 수 있습니다.</p>
+        <div class="sizes">
+          <div class="size"><img src="svg/option-f.svg" width="60" height="60" alt="" /><span class="size-label">60</span></div>
+          <div class="size"><img src="svg/option-f.svg" width="40" height="40" alt="" /><span class="size-label">40</span></div>
+          <div class="size"><img src="svg/option-f.svg" width="29" height="29" alt="" /><span class="size-label">29</span></div>
+        </div>
+      </article>
+    </div>
+
+    <section class="section">
+      <h2>채팅 에이전트 아바타</h2>
+      <p class="lede">단색 마크를 원형으로 잘랐습니다. 앞발(F와 같은 그림)과 발바닥 콩, 두 가지를 틸, 연한 틸, 흰 바탕에서 봤습니다. 채팅에서는 발바닥 콩이 32–40 크기에서 더 또렷합니다.</p>
+      <div class="avatar-grid">
+        <article class="avatar-card">
+          <div class="head">
+            <span class="letter">1</span>
+            <span class="name">앞발 마크</span>
+          </div>
+          <div class="avatar-row">
+            <div class="size"><img src="svg/avatar-mitten-on-teal.svg" width="120" height="120" alt="" /><span class="size-label">틸</span></div>
+            <div class="size"><img src="svg/avatar-mitten-on-muted.svg" width="120" height="120" alt="" /><span class="size-label">연한 틸</span></div>
+            <div class="size"><img src="svg/avatar-mitten-on-white.svg" width="120" height="120" alt="" /><span class="size-label">흰 바탕</span></div>
+            <div class="avatar-on-dark">
+              <div class="avatar-row" style="margin:0; gap: 16px;">
+                <div class="size"><img src="svg/avatar-mitten-on-teal.svg" width="40" height="40" alt="" /><span class="size-label" style="color:#8C8C96">40</span></div>
+                <div class="size"><img src="svg/avatar-mitten-on-teal.svg" width="32" height="32" alt="" /><span class="size-label" style="color:#8C8C96">32</span></div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="avatar-card">
+          <div class="head">
+            <span class="letter">2</span>
+            <span class="name">발바닥 콩</span>
+            <span class="badge">아바타 추천</span>
+          </div>
+          <div class="avatar-row">
+            <div class="size"><img src="svg/avatar-beans-on-teal.svg" width="120" height="120" alt="" /><span class="size-label">틸</span></div>
+            <div class="size"><img src="svg/avatar-beans-on-muted.svg" width="120" height="120" alt="" /><span class="size-label">연한 틸</span></div>
+            <div class="size"><img src="svg/avatar-beans-on-white.svg" width="120" height="120" alt="" /><span class="size-label">흰 바탕</span></div>
+            <div class="avatar-on-dark">
+              <div class="avatar-row" style="margin:0; gap: 16px;">
+                <div class="size"><img src="svg/avatar-beans-on-teal.svg" width="40" height="40" alt="" /><span class="size-label" style="color:#8C8C96">40</span></div>
+                <div class="size"><img src="svg/avatar-beans-on-teal.svg" width="32" height="32" alt="" /><span class="size-label" style="color:#8C8C96">32</span></div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <p class="note">아이콘은 납작한 면 처리만 썼고, 그림자는 운영체제가 붙입니다. 파일은 icon/svg/와 icon/png/에 있으며, 색과 크기는 tokens.json의 brand.icon, brand.avatar와 theme.css 변수로 적어 두었습니다. 흰 글/아이콘은 틸 500 위에서 대비율 5.07:1입니다.</p>
+  </div>
+</body>
+</html>
