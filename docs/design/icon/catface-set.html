@@ -57,16 +57,13 @@
       border-radius: 44px; box-shadow: 0 8px 24px rgba(24,24,27,0.12); background: #fff;
     }
     .phones figcaption { text-align: center; margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
-    .stills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .stills img { width: 100%; height: auto; display: block; border-radius: 16px; background: #fff; }
-    .stills .lab { font-size: 13px; font-weight: 600; margin-top: 8px; }
   </style>
 </head>
 <body>
   <div id="page">
     <p class="kicker">묘수 · 아이콘</p>
     <h1>고양이 얼굴 세트</h1>
-    <p class="lede">앱 아이콘(앞발 윤곽, 추천 A)은 그대로입니다. 채팅 에이전트는 검은 고양이 얼굴, 전송 버튼은 흰 원 안 검은 발바닥입니다. 채팅에서는 원 없는 맨 얼굴이 더 잘 읽힙니다. 아바타 애니메이션은 참고용으로만 남겨 두었고, 따로 제작합니다.</p>
+    <p class="lede">채팅 에이전트는 검은 고양이 얼굴이고, 전송 버튼은 흰 원 안 검은 발바닥입니다. 채팅에서는 원 없는 맨 얼굴이 더 잘 읽힙니다.</p>
 
     <h2>1. 레퍼런스와 트레이스</h2>
     <div class="row">
@@ -168,28 +165,7 @@
       <p class="note">48px 흰 원 안 20px 검은 발바닥(<code>send-pawprint.svg</code>). 활성은 흰 바탕에 <code>neutral.200</code> 테두리와 약한 그림자, 발은 <code>neutral.900</code>. 입력이 비면 같은 흰 원에 <code>neutral.400</code> 발. 누름은 <code>neutral.100</code> 바탕에 살짝 축소(0.94).</p>
     </div>
 
-    <h2>4. 애니메이션 키프레임</h2>
-    <div class="stills">
-      <div>
-        <img src="anim/still-idle.png" alt="idle 깜빡임">
-        <div class="lab">Idle · 깜빡임</div>
-      </div>
-      <div>
-        <img src="anim/still-thinking.png" alt="thinking">
-        <div class="lab">Thinking · 시선·귀·들썩임</div>
-      </div>
-      <div>
-        <img src="anim/still-done.png" alt="done">
-        <div class="lab">Done · ^^ 찡그림 + 톡</div>
-      </div>
-      <div>
-        <img src="anim/still-listening.png" alt="listening">
-        <div class="lab">Listening · 기울임</div>
-      </div>
-    </div>
-    <p class="note">상태 스틸입니다. 실제 애니메이션은 따로 제작합니다.</p>
-
-    <h2>5. 반영된 채팅 화면</h2>
+    <h2>4. 반영된 채팅 화면</h2>
     <div class="phones">
       <figure>
         <img src="../mockups/chat-frame.png" alt="채팅 화면">

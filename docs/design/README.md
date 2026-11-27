@@ -134,8 +134,6 @@ HTML 원본은 `tokens/preview.html`, `tokens/stock-detail-themed.html`이다.
 
 ## 아이콘과 아바타
 
-최종 앱 아이콘은 틸 배경 위에 흰 앞발 그림이다. 채팅 아바타는 검은 고양이 얼굴이다.
+채팅 아바타는 검은 고양이 얼굴이다. 전송 버튼은 흰 원 안 검은 발바닥이다.
 
-![앱 아이콘과 아바타 시트](icon/icon-final.png)
-
-고양이 얼굴 세트는 [catface-set.png](icon/catface-set.png), 전송 발바닥은 [send-final.png](icon/send-final.png)다. 크기별 PNG는 `icon/png/`, SVG는 `icon/svg/`에 있다. 아바타 애니메이션은 따로 만들 예정이라, 미리보기 영상과 GIF는 넣지 않았다.
+고양이 얼굴 세트는 [catface-set.png](icon/catface-set.png), 전송 버튼은 [send-final.png](icon/send-final.png)다. 크기별 PNG는 `icon/png/`, SVG는 `icon/svg/`에 있다. 앱 아이콘과 아바타 애니메이션은 이 저장소에 넣지 않았다.
