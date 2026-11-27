@@ -87,15 +87,10 @@ async function shotScreen(page, name) {
 }
 
 const page = await newPage(390, 844);
-for (const name of ["home", "explore", "stock-detail", "chat"]) {
+for (const name of ["home", "stock-detail", "chat"]) {
   await shotScreen(page, name);
 }
 const exploreAB = [
-  "explore-A",
-  "explore-A-assets",
-  "explore-A-themes",
-  "explore-A-sectors",
-  "explore-A-sectors-edit",
   "explore-B-assets",
   "explore-B-themes",
   "explore-B-sectors",
@@ -125,19 +120,6 @@ await ov.setViewportSize({ width: ovSize.w, height: ovSize.h });
 await waitFonts(ov);
 await ov.screenshot({ path: join(OUT, "overview.png"), type: "png", fullPage: true });
 await ov.close();
-
-const opt = await newPage(1844, 1200);
-await opt.goto(`http://127.0.0.1:${PORT}/mockups/explore-options.html`, { waitUntil: "networkidle" });
-await waitFonts(opt);
-const optSize = await opt.evaluate(() => ({
-  w: document.documentElement.scrollWidth,
-  h: document.documentElement.scrollHeight,
-}));
-console.log("explore-options size", optSize);
-await opt.setViewportSize({ width: optSize.w, height: optSize.h });
-await waitFonts(opt);
-await opt.screenshot({ path: join(OUT, "explore-options.png"), type: "png", fullPage: true });
-await opt.close();
 
 await browser.close();
 server.close();

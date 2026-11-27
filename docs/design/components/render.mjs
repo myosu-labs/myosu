@@ -62,11 +62,7 @@ async function shot(name) {
   console.log(name, size);
   await page.setViewportSize({ width: Math.max(size.w, 1400), height: size.h });
   await waitFonts(page);
-  if (name === "tab-island-options") {
-    await page.evaluate(() => { if (window.enableCloneFrost) window.enableCloneFrost(); });
-    await page.waitForTimeout(300);
-  }
-  const out = join(OUT, `${name}.png`);
+const out = join(OUT, `${name}.png`);
   await page.locator("#page").screenshot({ path: out, type: "png" });
   await page.close();
   console.log("wrote", out);
@@ -76,7 +72,6 @@ await shot("stage1");
 await shot("stage2");
 await shot("stage3");
 await shot("stage4");
-await shot("tab-island-options");
 await shot("tab-island-gray");
 
 await browser.close();

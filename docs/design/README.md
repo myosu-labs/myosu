@@ -9,10 +9,10 @@ myosu designer가 만든 와이어프레임, 디자인 토큰, 컴포넌트 시�
 | 경로 | 내용 |
 | --- | --- |
 | [`tokens/`](tokens/) | 토큰 프리뷰와 토큰을 입힌 종목 상세. `theme.css` 사본이 있어 HTML이 바로 열린다. |
-| [`components/`](components/) | 컴포넌트 시트 1–4와 탭 아일랜드 옵션 시트, HTML·CSS 원본 |
+| [`components/`](components/) | 컴포넌트 시트 1–4와 채택한 탭 아일랜드, HTML·CSS 원본 |
 | [`wireframes/`](wireframes/) | 홈, 종목 상세, 채팅의 로파이 와이어프레임 |
 | [`mockups/`](mockups/) | 토큰과 컴포넌트를 입힌 고해상도 시안 |
-| [`icon/`](icon/) | 앱 아이콘, 채팅 아바타, 전송 버튼, 움직임 참고 영상 |
+| [`icon/`](icon/) | 앱 아이콘, 채팅 아바타, 전송 버튼 |
 | [`fonts/`](fonts/) | Pretendard woff2(Regular, Medium, SemiBold, Bold)와 OFL 라이선스 |
 
 같은 화면의 `*-frame.png`는 기기 프레임을 씌운 캡처다.
@@ -30,7 +30,7 @@ myosu designer가 만든 와이어프레임, 디자인 토큰, 컴포넌트 시�
 - 섹션 간격은 56px이다.
 - 주문은 사용자가 `OrderTicket` 확인을 탭하고, 생체 인증 또는 비밀번호 시트를 마친 뒤에만 실행된다.
 - `ConfirmPayment`는 구독 결제다.
-- 탐색은 안 B를 쓴다. 위 세그먼트로 자산·테마·섹터를 나눈다. 기존 `explore`와 안 A 목업은 이전 안으로 남겨 둔다.
+- 탐색은 자산·테마·섹터 세그먼트 안(안 B)을 쓴다.
 - 탐색 탭은 제목 없이, 상단에 자산·테마·섹터 세그먼트와 그 오른쪽 돋보기를 한 줄에 둔다. 돋보기를 누르면 검색으로 들어간다. 한 검색창에서 종목명·코드와 자연어 질문을 함께 찾는다.
 - 내 가설 탭은 제목 없이, 상단에 전체·관찰 중·결과 세그먼트와 오른쪽 `+`를 한 줄에 둔다. 상태는 관찰 중·조건 유지·조건 깨짐·기간 종료이며, 매수·매도 권유가 아니다.
 
@@ -66,7 +66,7 @@ myosu designer가 만든 와이어프레임, 디자인 토큰, 컴포넌트 시�
 
 ![토큰을 입힌 종목 상세](tokens/stock-detail-light.png)
 
-HTML 원본은 `tokens/preview.html`, `tokens/stock-detail-themed.html`이다. 채팅 아바타 움직임 참고값은 [`design/tokens/avatar-motion.reference.json`](../../design/tokens/avatar-motion.reference.json)에 있다.
+HTML 원본은 `tokens/preview.html`, `tokens/stock-detail-themed.html`이다.
 
 ---
 
@@ -96,13 +96,13 @@ HTML 원본은 `tokens/preview.html`, `tokens/stock-detail-themed.html`이다. �
 
 ![컴포넌트 시트 4](components/stage4.png)
 
-탭 아일랜드 형태 비교는 [tab-island-gray.png](components/tab-island-gray.png), 옵션 시트는 [tab-island-options.png](components/tab-island-options.png)다. HTML·CSS 원본은 같은 폴더에 있다.
+채택한 하단 탭 아일랜드(연회색 단색)는 [tab-island-gray.png](components/tab-island-gray.png)다. HTML·CSS 원본은 같은 폴더에 있다.
 
 ---
 
 ## 고해상도 목업
 
-토큰과 컴포넌트를 조립한 시안이다. 탐색은 안 B가 채택안이고, 안 A와 초기 `explore` 목업은 비교용으로 남겨 두었다.
+토큰과 컴포넌트를 조립한 시안이다. 탐색은 자산·테마·섹터 세그먼트 안이다.
 
 **홈.** 시장 요약, 관심종목, 오늘 새로 붙은 태그.
 
@@ -128,7 +128,7 @@ HTML 원본은 `tokens/preview.html`, `tokens/stock-detail-themed.html`이다. �
 
 ![내 가설 목업](mockups/hypothesis.png)
 
-핵심 화면을 나란히 본 오버뷰는 [mockups/overview.png](mockups/overview.png)다. 안 B 비교 보기는 [explore-options.png](mockups/explore-options.png), 이전 안 A는 `explore-A-*.png`다. HTML 원본은 각 PNG와 같은 이름이다.
+핵심 화면을 나란히 본 오버뷰는 [mockups/overview.png](mockups/overview.png)다. HTML 원본은 각 PNG와 같은 이름이다.
 
 ---
 
@@ -138,4 +138,4 @@ HTML 원본은 `tokens/preview.html`, `tokens/stock-detail-themed.html`이다. �
 
 ![앱 아이콘과 아바타 시트](icon/icon-final.png)
 
-고양이 얼굴 세트는 [catface-set.png](icon/catface-set.png), 전송 발바닥은 [send-final.png](icon/send-final.png)다. 크기별 PNG는 `icon/png/`, SVG는 `icon/svg/`, 아바타 움직임은 `icon/anim/`에 있다.
+고양이 얼굴 세트는 [catface-set.png](icon/catface-set.png), 전송 발바닥은 [send-final.png](icon/send-final.png)다. 크기별 PNG는 `icon/png/`, SVG는 `icon/svg/`에 있다. 아바타 애니메이션은 따로 만들 예정이라, 미리보기 영상과 GIF는 넣지 않았다.
