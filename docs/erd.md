@@ -12,7 +12,7 @@
 
 | 테이블 | 저장소 | 쓰는 쪽 |
 | --- | --- | --- |
-| `users`, `auth_identities`, `refresh_tokens`, `user_profiles`, `user_theme_interests` | PostgreSQL | Hibernate |
+| `users`, `auth_identities`, `refresh_tokens`, `password_reset_tokens`, `user_profiles`, `user_theme_interests` | PostgreSQL | Hibernate |
 | `watchlists`, `watchlist_items` | PostgreSQL | Hibernate |
 | `markets`, `stocks`, `instrument_codes`, `macro_assets` | PostgreSQL | Hibernate. 종목 마스터는 배치가 upsert |
 | `themes`, `theme_memberships` | PostgreSQL | Hibernate. 멤버십 변경도 배치가 쓸 수 있다 |
@@ -65,6 +65,7 @@ erDiagram
 erDiagram
   users ||--o{ auth_identities : signs_in
   users ||--o{ refresh_tokens : refreshes
+  users ||--o{ password_reset_tokens : resets
   users ||--o| user_profiles : profiles
   users ||--o{ user_theme_interests : follows
   themes ||--o{ user_theme_interests : interest
@@ -146,7 +147,30 @@ TODO: `apple`, `google`, `kakao`를 넣을지 정한다.
 
 인덱스: `refresh_tokens_hash_uidx` unique (`token_hash`). `refresh_tokens_user_idx` (`user_id`, `created_at` desc).
 
-TODO: 액세스 토큰 수명과 클레임. TODO: 리프레시 회전을 의무로 둘지.
+액세스 JWT 클레임은 `sub`, `sid`, `jti`, `iat`, `exp`다. `sub`는 `users.id`다. `sid`는 이 표의 `id`다. `jti`는 액세스 토큰마다 새로 만드는 id이고 저장하지 않는다. 로그아웃은 `sid`로 이 행의 `revoked_at`을 찍는다. 리프레시 원문은 바디에 다시 받지 않는다. `sub`만으로는 어느 기기 세션인지 알 수 없다.
+
+초안 기본값: 리프레시 회전은 의무다. 갱신하면 기존 행을 폐기하고 새 행을 넣는다. 새 액세스의 `sid`는 새 행이다. 비밀번호 재설정에 성공하면 그 사용자의 리프레시 행을 모두 폐기한다.
+
+TODO: 액세스 토큰 수명과 리프레시 수명.
+
+### `password_reset_tokens`
+
+재설정 토큰은 해시만 저장한다. 응답과 로그에 원문을 남기지 않는다.
+
+저장소: PostgreSQL. Hibernate.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+| --- | --- | --- | --- |
+| `id` | `uuid` | PK | |
+| `user_id` | `uuid` | FK `users.id`, not null | |
+| `token_hash` | `text` | not null | |
+| `expires_at` | `timestamptz` | not null | |
+| `used_at` | `timestamptz` | null | 쓰면 다시 받지 않는다 |
+| `created_at` | `timestamptz` | not null | |
+
+인덱스: `password_reset_tokens_hash_uidx` unique (`token_hash`). `password_reset_tokens_user_idx` (`user_id`, `created_at` desc).
+
+TODO: 메일을 누가 보내는지. 초안은 토큰 원문을 API 응답에 넣지 않는다.
 
 ### `user_profiles`
 
