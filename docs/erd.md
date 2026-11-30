@@ -16,6 +16,7 @@
 | `watchlists`, `watchlist_items` | PostgreSQL | Hibernate |
 | `markets`, `stocks`, `instrument_codes`, `macro_assets` | PostgreSQL | Hibernate. 종목 마스터는 배치가 upsert |
 | `themes`, `theme_memberships` | PostgreSQL | Hibernate. 멤버십 변경도 배치가 쓸 수 있다 |
+| `sectors`, `sector_memberships` | PostgreSQL | Hibernate. 멤버십 변경도 배치가 쓸 수 있다 |
 | `filings` | PostgreSQL | 배치가 적재, API는 Hibernate로 읽기 |
 | `financial_facts` | PostgreSQL | 배치 |
 | `fx_rates` | PostgreSQL | 배치. 행이 하루 한 건이라 하이퍼테이블로 두지 않았다 |
@@ -25,7 +26,7 @@
 | `mock_accounts`, `mock_orders`, `mock_positions` | PostgreSQL | Hibernate |
 | `plans`, `subscriptions`, `payments` | PostgreSQL | Hibernate |
 | `embeddings` | PostgreSQL, `vector` 컬럼 | 배치와 설명 작업 |
-| `daily_candles`, `investor_flows`, `daily_indicators`, `stock_daily_tags`, `theme_daily_metrics`, `macro_daily` | TimescaleDB 하이퍼테이블 | jOOQ, JDBC batch |
+| `daily_candles`, `investor_flows`, `daily_indicators`, `stock_daily_tags`, `theme_daily_metrics`, `sector_daily_metrics`, `macro_daily` | TimescaleDB 하이퍼테이블 | jOOQ, JDBC batch |
 
 하이퍼테이블의 유니크 인덱스는 시간 컬럼을 포함해야 한다. 아래 PK가 그 조건이다.
 
@@ -33,7 +34,7 @@
 
 ## 관계
 
-시세, 공시, 테마는 한 그림이다. `embeddings`와 `fx_rates`는 FK가 없다. 임베딩은 `owner_type`과 `owner_id`로 대상을 가리킨다.
+시세, 공시, 테마, 섹터는 한 그림이다. `embeddings`와 `fx_rates`는 FK가 없다. 임베딩은 `owner_type`과 `owner_id`로 대상을 가리킨다.
 
 ```mermaid
 erDiagram
@@ -52,6 +53,9 @@ erDiagram
   themes ||--o{ theme_memberships : includes
   stocks ||--o{ theme_memberships : member
   themes ||--o{ theme_daily_metrics : aggregates
+  sectors ||--o{ sector_memberships : includes
+  stocks ||--o{ sector_memberships : member
+  sectors ||--o{ sector_daily_metrics : rotates
   macro_assets ||--o{ macro_daily : prints
 ```
 
@@ -485,11 +489,11 @@ AI가 쓴, 왜 이 태그가 붙었는지에 대한 문장이다. 같은 `input_
 
 해시가 바뀌면 기존 행의 `valid_to`를 닫고 새 행을 넣는다.
 
-## 테마와 RRG
+## 테마
 
-분면 코드는 `leading`, `weakening`, `lagging`, `improving`이다. 화면 문구는 선도, 약화, 침체, 개선이다.
+테마는 겹칠 수 있는 이야기 묶음이다. 예는 AI, 메모리, 조선업, 2차전지다. 자금 흐름 지도는 이 표를 그린다.
 
-RRG 좌표의 계산식은 아직 없다. 컬럼만 둔다.
+초안 기본값: 섹터는 테마가 아니다. 아래 `sectors`가 산업 분류이고, RRG는 섹터만 찍는다.
 
 ### `themes`
 
@@ -537,13 +541,68 @@ TODO: 구성 종목을 사람이 정할지, 규칙으로 정할지.
 | `flow_amount` | `numeric(24,4)` | null | 자금 흐름 |
 | `total_amount` | `numeric(24,4)` | null | 규모 |
 | `member_count` | `integer` | not null | |
+| `computed_at` | `timestamptz` | not null | |
+
+TODO: `flow_amount`가 구성 종목 외국인 순매수의 합인지, 거래대금 변화인지.
+
+## 섹터와 RRG
+
+초안 기본값: 섹터는 `themes`와 다른 마스터다. 종목의 현재 섹터는 하나다. 테마 소속은 겹쳐도 된다. RRG 4분면은 섹터만 찍는다. 팀이 둘을 한 표로 합치면 이 절을 지우고 로테이션 API의 점을 `themeId`로 되돌린다.
+
+분면 코드는 `leading`, `weakening`, `lagging`, `improving`이다. 화면 문구는 선도, 약화, 침체, 개선이다.
+
+RRG 좌표의 계산식은 아직 없다. 컬럼만 둔다.
+
+### `sectors`
+
+저장소: PostgreSQL.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+| --- | --- | --- | --- |
+| `id` | `uuid` | PK | |
+| `code` | `text` | not null, unique | 예: `semiconductor` |
+| `name` | `text` | not null | |
+| `description` | `text` | null | |
+| `status` | `text` | not null | `active`, `archived` |
+| `created_at` | `timestamptz` | not null | |
+
+### `sector_memberships`
+
+종목의 산업 분류다. 한 시점에 섹터는 하나다.
+
+저장소: PostgreSQL. 배치 또는 운영 수정.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+| --- | --- | --- | --- |
+| `sector_id` | `uuid` | PK, FK `sectors.id` | |
+| `stock_id` | `uuid` | PK, FK `stocks.id` | |
+| `valid_from` | `date` | PK | |
+| `valid_to` | `date` | null | |
+| `source` | `text` | not null | `manual`, `classification` |
+
+인덱스: `sector_memberships_stock_idx` (`stock_id`, `valid_from`).
+
+제약: `sector_memberships_no_overlap` EXCLUDE USING gist (`stock_id` WITH `=`, `daterange(valid_from, valid_to, '[)')` WITH `&&`). `btree_gist`가 필요하다. `valid_to`가 null이면 구간 끝이 열린다. 현재 섹터가 둘이거나 과거 구간이 겹치면 넣지 못한다.
+
+### `sector_daily_metrics`
+
+섹터의 RRG 좌표다.
+
+저장소: TimescaleDB 하이퍼테이블. 시간 컬럼은 `trade_date`. 배치.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+| --- | --- | --- | --- |
+| `sector_id` | `uuid` | PK, FK `sectors.id` | |
+| `trade_date` | `date` | PK | |
+| `universe` | `text` | PK | 초안은 `KR`, `US` |
+| `member_count` | `integer` | not null | 그 유니버스의 소속 수 |
 | `rs_ratio` | `numeric(12,6)` | null | RRG 가로 |
 | `rs_momentum` | `numeric(12,6)` | null | RRG 세로 |
 | `quadrant` | `text` | null | `leading`, `weakening`, `lagging`, `improving` |
 | `benchmark_code` | `text` | null | |
 | `computed_at` | `timestamptz` | not null | |
 
-TODO: 벤치마크. TODO: RS-Ratio와 RS-Momentum 창 길이. TODO: `flow_amount`가 구성 종목 외국인 순매수의 합인지, 거래대금 변화인지.
+TODO: 벤치마크. TODO: RS-Ratio와 RS-Momentum 창 길이. TODO: 산업 분류를 사람이 정할지, 표준 코드를 가져올지.
 
 ## 임베딩
 
@@ -779,7 +838,7 @@ TODO: 결제 대행사.
 
 1. `stocks`, `instrument_codes` upsert.
 2. `daily_candles`, `investor_flows`, `fx_rates`, `filings`, `financial_facts` 적재.
-3. `daily_indicators`, `stock_daily_tags`, `theme_daily_metrics`, `hypothesis_evaluations` 계산.
+3. `daily_indicators`, `stock_daily_tags`, `theme_daily_metrics`, `sector_daily_metrics`, `hypothesis_evaluations` 계산.
 4. 해시가 바뀐 태그 설명과 공시 요약만 생성하고 `embeddings`를 갱신.
 
 TODO: 크론과 휴장 달력. TODO: 미국 배치 시각.

@@ -71,7 +71,7 @@ pgvector는 PostgreSQL 확장이다. AI 태그 설명은 여기에 저장한다.
 | --- | --- | --- |
 | `PriceChart` | 캔들 또는 라인 차트 | `stockId`, `range`, `interval`, `overlays`. 겹침은 MA20, MA60 |
 | `TagList` | 규칙 기반 종목 태그와 AI 설명 | `stockId` |
-| `ThemeMap` | 테마와 섹터의 자금 흐름 지도 | `market`, `period` |
+| `ThemeMap` | 테마 자금 흐름 지도 | `market`, `period` |
 | `RotationQuadrant` | RRG 섹터 로테이션 4분면 | `universe`, `period` |
 | `FilingCard` | DART 또는 EDGAR 공시 요약 | `filingId` |
 | `HypothesisCard` | 사용자의 가설과 현재 상태 | `hypothesisId` |

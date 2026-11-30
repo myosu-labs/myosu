@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.myosu.invalid/components/ThemeMap.schema.json",
   "title": "ThemeMap",
-  "description": "테마와 섹터의 자금 흐름 지도 스펙. 규모와 흐름 숫자는 넣지 않는다. 앱이 market과 period로 테마 API를 조회한다.",
+  "description": "테마 자금 흐름 지도 스펙. 규모와 흐름 숫자는 넣지 않는다. 앱이 market과 period로 테마 API를 조회한다. 섹터 로테이션은 RotationQuadrant다.",
   "type": "object",
   "additionalProperties": false,
   "required": ["type", "version", "props"],

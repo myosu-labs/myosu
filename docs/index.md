@@ -7,7 +7,7 @@
 | 문서 | 내용 |
 | --- | --- |
 | [ERD](erd.md) | 테이블, 컬럼, 키, 인덱스, 저장소 |
-| [OpenAPI](../packages/schemas/openapi.yaml) | 홈, 종목, 테마, 대화, 가설, 모의 주문, 구독 |
+| [OpenAPI](../packages/schemas/openapi.yaml) | 홈, 종목, 테마, 섹터, 대화, 가설, 모의 주문, 구독 |
 | [PriceChart](../packages/schemas/components/PriceChart.schema.json) | 차트 스펙. 버전 1 |
 | [TagList](../packages/schemas/components/TagList.schema.json) | 태그 스펙. 버전 1 |
 | [ThemeMap](../packages/schemas/components/ThemeMap.schema.json) | 테마 지도 스펙. 버전 1 |
@@ -37,7 +37,7 @@
 10. DART 계정코드와 EDGAR XBRL을 `financial_facts.concept`에 대응시키는 표.
 11. 태그 규칙의 소유와 `#기대감 매우높음`의 판정. 규칙이 없으면 지표 컬럼을 추가하지 않는다.
 12. `down_week_streak`의 주가 기준과 주간 경계.
-13. 테마 구성 종목을 사람이 정할지, 규칙으로 정할지.
+13. 테마 구성 종목을 사람이 정할지, 규칙으로 정할지. 섹터 산업 분류를 사람이 정할지, 표준 코드를 가져올지. 초안 기본값: 섹터는 `themes`와 다른 마스터이고, RRG는 섹터만 찍는다.
 14. RRG 벤치마크, 창 길이, `flow_amount`의 정의.
 15. 임베딩 모델과 차원. `vector(1536)`은 자리표시자다.
 16. 종목에 묶이지 않은 문장 가설을 허용할지. 스키마는 허용한다. `confirmed`와 `weakened`의 판정 규칙.

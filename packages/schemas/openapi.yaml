@@ -427,6 +427,7 @@ paths:
       tags: [Themes]
       operationId: listThemes
       summary: "테마 지도."
+      description: "자금 흐름과 규모다. RRG는 /v1/rotation이다. 초안 기본값: 점은 테마만이고 섹터는 아니다."
       parameters:
         - name: market
           in: query
@@ -505,6 +506,7 @@ paths:
       tags: [Themes]
       operationId: getRotation
       summary: "RRG 4분면."
+      description: "점은 섹터다. 초안 기본값: 테마를 찍지 않는다."
       parameters:
         - name: universe
           in: query
@@ -526,6 +528,51 @@ paths:
               schema:
                 $ref: "#/components/schemas/Rotation"
         "401":
+          $ref: "#/components/responses/Error"
+  /v1/sectors/{sectorId}:
+    get:
+      tags: [Themes]
+      operationId: getSector
+      summary: "섹터 상세."
+      description: "RRG 좌표와 소속 수의 헤더다."
+      parameters:
+        - $ref: "#/components/parameters/SectorId"
+        - name: period
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: ["1M", "3M", "6M", "1Y"]
+      responses:
+        "200":
+          description: "섹터."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SectorDetail"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /v1/sectors/{sectorId}/members:
+    get:
+      tags: [Themes]
+      operationId: listSectorMembers
+      summary: "섹터 소속 종목."
+      description: "조회일의 유효 멤버다. 한 종목의 현재 섹터는 하나다."
+      parameters:
+        - $ref: "#/components/parameters/SectorId"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: "소속 종목."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SectorMemberPage"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
           $ref: "#/components/responses/Error"
   /v1/chat/sessions:
     post:
@@ -912,6 +959,13 @@ components:
         format: uuid
     ThemeId:
       name: themeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SectorId:
+      name: sectorId
       in: path
       required: true
       schema:
@@ -1380,18 +1434,6 @@ components:
             - type: "null"
         memberCount:
           type: integer
-        quadrant:
-          oneOf:
-            - $ref: "#/components/schemas/Quadrant"
-            - type: "null"
-        rsRatio:
-          oneOf:
-            - $ref: "#/components/schemas/Decimal"
-            - type: "null"
-        rsMomentum:
-          oneOf:
-            - $ref: "#/components/schemas/Decimal"
-            - type: "null"
     ThemeDetail:
       type: object
       additionalProperties: false
@@ -1417,21 +1459,7 @@ components:
             - type: "null"
         memberCount:
           type: integer
-        quadrant:
-          oneOf:
-            - $ref: "#/components/schemas/Quadrant"
-            - type: "null"
-        rsRatio:
-          oneOf:
-            - $ref: "#/components/schemas/Decimal"
-            - type: "null"
-        rsMomentum:
-          oneOf:
-            - $ref: "#/components/schemas/Decimal"
-            - type: "null"
         description:
-          type: ["string", "null"]
-        benchmarkCode:
           type: ["string", "null"]
     ThemeMember:
       type: object
@@ -1480,14 +1508,73 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RotationPoint"
+    SectorDetail:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, tradeDate, memberCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        tradeDate:
+          type: string
+          format: date
+        memberCount:
+          type: integer
+        quadrant:
+          oneOf:
+            - $ref: "#/components/schemas/Quadrant"
+            - type: "null"
+        rsRatio:
+          oneOf:
+            - $ref: "#/components/schemas/Decimal"
+            - type: "null"
+        rsMomentum:
+          oneOf:
+            - $ref: "#/components/schemas/Decimal"
+            - type: "null"
+        benchmarkCode:
+          type: ["string", "null"]
+    SectorMember:
+      type: object
+      additionalProperties: false
+      required: [stockId, symbol, market, name]
+      properties:
+        stockId:
+          type: string
+          format: uuid
+        symbol:
+          type: string
+        market:
+          $ref: "#/components/schemas/MarketCode"
+        name:
+          type: string
+    SectorMemberPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SectorMember"
+        nextCursor:
+          type: ["string", "null"]
     RotationPoint:
       type: object
       additionalProperties: false
-      required: [themeId, code, name]
+      required: [sectorId, code, name]
       properties:
-        themeId:
+        sectorId:
           type: string
           format: uuid
+          description: "sectors.id. 초안 기본값: 테마 id가 아니다."
         code:
           type: string
         name:
