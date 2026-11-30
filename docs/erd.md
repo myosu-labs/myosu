@@ -720,16 +720,20 @@ TODO: `confirmed`와 `weakened`의 판정 규칙. 규칙이 없기 전에는 배
 | `id` | `uuid` | PK | |
 | `session_id` | `uuid` | FK `chat_sessions.id`, not null | |
 | `role` | `text` | not null | `user`, `assistant` |
+| `status` | `text` | not null | `pending`, `completed`, `failed`. 사용자는 `completed` |
 | `text` | `text` | not null | 폴백 본문. 빈 문자열일 수 있다 |
-| `components` | `jsonb` | not null | 검증을 통과한 스펙 배열. 사용자는 `[]` |
+| `components` | `jsonb` | not null | 검증을 통과한 스펙 배열. 사용자와 pending은 `[]` |
 | `context` | `jsonb` | null | 앱이 넘긴 `stockId` 또는 `themeId` |
+| `idempotency_key` | `text` | null | 사용자 행만. 재시도가 같은 행을 두 번 만들지 않게 |
 | `created_at` | `timestamptz` | not null | |
 
-인덱스: `chat_messages_session_idx` (`session_id`, `created_at`).
+인덱스: `chat_messages_session_idx` (`session_id`, `created_at`). `chat_messages_idem_uidx` unique (`session_id`, `idempotency_key`) where `idempotency_key` is not null.
 
-스키마 검증에 실패한 스펙은 저장하지 않는다. 그때도 `text`는 남긴다.
+초안 기본값: 보내기는 한 요청에서 끝나지 않는다. 사용자 행을 먼저 커밋하고, 어시스턴트 행을 `pending`으로 커밋한 뒤에 모델을 부른다. 끝나면 어시스턴트 행만 `completed` 또는 `failed`로 고친다. 스트리밍은 이 초안 밖이다.
 
-TODO: 도구 호출 원문을 남길지. 초안은 남기지 않는다. TODO: 보관 기간.
+스키마 검증에 실패한 스펙은 저장하지 않는다. 그때도 `text`는 남긴다. 모델이 실패해도 사용자 행은 지우지 않는다.
+
+TODO: 도구 호출 원문을 남길지. 초안은 남기지 않는다. TODO: 보관 기간. TODO: `pending`이 오래 남을 때의 타임아웃.
 
 ## 모의투자
 
