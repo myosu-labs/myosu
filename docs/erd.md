@@ -23,7 +23,7 @@
 | `tag_definitions`, `tag_explanations` | PostgreSQL | 설명은 배치가 바뀔 때만 insert |
 | `hypotheses`, `hypothesis_evaluations` | PostgreSQL | 사용자 규모라 하이퍼테이블로 두지 않았다 |
 | `chat_sessions`, `chat_messages` | PostgreSQL | Hibernate |
-| `mock_accounts`, `mock_orders`, `mock_positions` | PostgreSQL | Hibernate |
+| `mock_accounts`, `mock_orders`, `mock_positions`, `mock_fills`, `mock_cash_entries` | PostgreSQL | Hibernate |
 | `plans`, `subscriptions`, `payments` | PostgreSQL | Hibernate |
 | `embeddings` | PostgreSQL, `vector` 컬럼 | 배치와 설명 작업 |
 | `daily_candles`, `investor_flows`, `daily_indicators`, `stock_daily_tags`, `theme_daily_metrics`, `sector_daily_metrics`, `macro_daily` | TimescaleDB 하이퍼테이블 | jOOQ, JDBC batch |
@@ -81,6 +81,10 @@ erDiagram
   users ||--o| mock_accounts : practices
   mock_accounts ||--o{ mock_orders : places
   stocks ||--o{ mock_orders : for
+  mock_orders ||--o| mock_fills : fills
+  mock_accounts ||--o{ mock_cash_entries : journals
+  mock_orders ||--o{ mock_cash_entries : moves
+  mock_fills ||--o| mock_cash_entries : settles
   mock_accounts ||--o{ mock_positions : holds
   stocks ||--o{ mock_positions : in
   users ||--o{ subscriptions : subscribes
@@ -377,6 +381,8 @@ TODO: KIS 응답 필드와 `investor_type`의 대응. 기타 투자자 구분을
 | `ingested_at` | `timestamptz` | not null | |
 
 TODO: 매매기준율만 둘지, 송금 보낼 때와 받을 때를 같이 둘지.
+
+모의 주문의 USD 종목은 이 표의 `USDKRW`로 원화 예수금을 환산한다. 고시가 없으면 그 주문을 받지 않는다. 규칙은 모의투자 절에 있다.
 
 ## 공시와 재무
 
@@ -741,6 +747,20 @@ TODO: 도구 호출 원문을 남길지. 초안은 남기지 않는다. TODO: �
 
 체결은 사용자가 카드를 누른 요청에서만 생긴다. `user_confirmed_at`이 없는 주문 행은 만들지 않는다.
 
+`userConfirmed: true`는 실수 방지다. 보안 경계가 아니다. 클라이언트는 누구나 true를 보낼 수 있다. 에이전트 도구에서 이 경로를 빼는 표시로만 쓴다.
+
+초안 기본값: 계좌는 사용자당 하나고 통화는 `KRW`다. US 종목 주문은 받는다.
+
+체결가와 평균단가는 종목 통화다. 예수금은 항상 원화다. USD 종목의 원화 금액은 `qty * 가격 * fx_rate`다. `fx_rate`는 `fx_rates`의 `USDKRW`이고, `rate_date`가 그 시장 현지 날짜 이하인 가장 최근 행이다. 그 행이 없으면 422이고 주문 행을 만들지 않는다. 환율을 만들지 않는다.
+
+국내 종목 수량은 소수부가 없는 십진 문자열만 받는다. 어기면 422이고 행을 만들지 않는다. 미국 종목은 소수 수량을 받는다. 잔고 부족과 매도 가능 수량 부족도 422이고 행을 만들지 않는다.
+
+현금의 원장은 `mock_cash_entries`다. `cash_balance`는 그 계좌의 마지막 `balance_after`와 같다. 분개 없이 잔액 컬럼만 고치지 않는다. 계좌 행을 잠그고 분개를 넣은 뒤에 잔액을 맞춘다.
+
+체결의 원장은 `mock_fills`다. 주문당 최대 한 건이다. 부분 체결은 없다.
+
+시장가는 이 요청 안에서 체결하거나 `rejected`다. 체결가를 고르지 못하면 분개가 없다. 지정가 매수는 접수 때 지정가와 그때의 환율로 원화를 `reserve`한다. 체결하면 그 금액을 `release`하고, 체결가와 체결 시점 환율로 `fill`한다. 지정가 매도는 현금을 잠그지 않고 `reserved_qty`를 늘린다. 취소는 `open`만 되고, `reserve`가 있으면 `release`하며 매도 예약 수량을 푼다.
+
 ### `mock_accounts`
 
 사용자당 하나다. 온보딩이 끝나면 만든다.
@@ -751,8 +771,8 @@ TODO: 도구 호출 원문을 남길지. 초안은 남기지 않는다. TODO: �
 | --- | --- | --- | --- |
 | `id` | `uuid` | PK | |
 | `user_id` | `uuid` | FK `users.id`, not null, unique | |
-| `currency` | `text` | not null | `KRW` |
-| `cash_balance` | `numeric(19,4)` | not null | |
+| `currency` | `text` | not null | `KRW`. 다른 통화 계좌는 없다 |
+| `cash_balance` | `numeric(19,4)` | not null | 원화. 마지막 분개의 `balance_after` |
 | `created_at` | `timestamptz` | not null | |
 | `updated_at` | `timestamptz` | not null | |
 
@@ -772,7 +792,7 @@ TODO: 시작 예수금.
 | `price_type` | `text` | not null | `market`, `limit` |
 | `limit_price` | `numeric(19,4)` | null | 지정가. 사용자가 카드에 입력 |
 | `status` | `text` | not null | `filled`, `open`, `rejected`, `cancelled` |
-| `fill_price` | `numeric(19,4)` | null | 서버가 고른 체결가 |
+| `fill_price` | `numeric(19,4)` | null | 종목 통화. `mock_fills.price`의 복사 |
 | `filled_at` | `timestamptz` | null | |
 | `user_confirmed_at` | `timestamptz` | not null | 사용자가 누른 시각 |
 | `idempotency_key` | `text` | null | |
@@ -781,9 +801,48 @@ TODO: 시작 예수금.
 
 인덱스: `mock_orders_account_idx` (`account_id`, `created_at` desc). `mock_orders_idem_uidx` unique (`account_id`, `idempotency_key`) where `idempotency_key` is not null.
 
-시장가는 이 요청 안에서 `filled`가 된다. 지정가는 `open`으로 남는다.
+TODO: 모의 체결가의 출처. 직전 확정 종가, 15분 지연 시세, 실시간 서비스 중 하나다. 클라이언트 가격을 체결가로 쓰지 않는다. TODO: 지정가가 가격에 닿는 규칙. TODO: 매도 실현손익을 별도 행으로 남길지. 초안은 포지션 수량만 줄인다.
 
-TODO: 모의 체결가의 출처. 직전 확정 종가, 15분 지연 시세, 실시간 서비스 중 하나다. 클라이언트 가격을 체결가로 쓰지 않는다. TODO: 지정가의 체결 규칙. TODO: 매도 실현손익을 별도 행으로 남길지. 초안은 포지션 수량만 줄인다.
+### `mock_fills`
+
+주문당 하나다. 부분 체결은 없다.
+
+저장소: PostgreSQL. Hibernate.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+| --- | --- | --- | --- |
+| `id` | `uuid` | PK | |
+| `order_id` | `uuid` | FK `mock_orders.id`, not null, unique | |
+| `account_id` | `uuid` | FK `mock_accounts.id`, not null | |
+| `stock_id` | `uuid` | FK `stocks.id`, not null | |
+| `qty` | `numeric(19,6)` | not null | |
+| `price` | `numeric(19,4)` | not null | 종목 통화 |
+| `fx_pair` | `text` | null | USD 종목은 `USDKRW`. KRW 종목은 null |
+| `fx_rate` | `numeric(19,6)` | null | 종목 통화 1단위의 원화 |
+| `filled_at` | `timestamptz` | not null | |
+
+### `mock_cash_entries`
+
+현금 분개다. 잔액 컬럼의 원장이다.
+
+저장소: PostgreSQL. Hibernate.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+| --- | --- | --- | --- |
+| `id` | `uuid` | PK | |
+| `account_id` | `uuid` | FK `mock_accounts.id`, not null | |
+| `order_id` | `uuid` | FK `mock_orders.id`, null | 시작 예수금은 null |
+| `fill_id` | `uuid` | FK `mock_fills.id`, null | `fill`일 때만 |
+| `amount` | `numeric(19,4)` | not null | 원화. 입금은 양수, 출금은 음수 |
+| `balance_after` | `numeric(19,4)` | not null | |
+| `reason` | `text` | not null | `opening`, `reserve`, `release`, `fill` |
+| `created_at` | `timestamptz` | not null | |
+
+인덱스: `mock_cash_entries_account_idx` (`account_id`, `created_at`).
+
+시작 예수금은 `opening` 한 행이다. 금액은 TODO.
+
+분개 조회 API는 이 초안에 없다.
 
 ### `mock_positions`
 
@@ -794,7 +853,8 @@ TODO: 모의 체결가의 출처. 직전 확정 종가, 15분 지연 시세, 실
 | `account_id` | `uuid` | PK, FK `mock_accounts.id` | |
 | `stock_id` | `uuid` | PK, FK `stocks.id` | |
 | `qty` | `numeric(19,6)` | not null | 0이면 행을 지운다 |
-| `avg_price` | `numeric(19,4)` | not null | 매수 가중 평균. 매도 때는 유지 |
+| `reserved_qty` | `numeric(19,6)` | not null | 미체결 매도가 잡은 수량. 0 이상이고 `qty` 이하 |
+| `avg_price` | `numeric(19,4)` | not null | 종목 통화의 매수 가중 평균. 매도 때는 유지 |
 | `updated_at` | `timestamptz` | not null | |
 
 ## 구독과 결제
