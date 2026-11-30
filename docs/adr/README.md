@@ -1,0 +1,21 @@
+# ADR
+
+연습용 초안이고, 팀 합의 전이다. 아래 상태는 이 연습에서 고른 결정이다.
+
+| ADR | 제목 | 상태 |
+| --- | --- | --- |
+| [ADR-001](001-batch-snapshot-publish-pointer.md) | 배치 결과는 기준일 스냅샷으로 저장하고 공개 포인터로 공개한다 | 채택 (2026-11-30) |
+| [ADR-002](002-llm-explanation-numbers-by-batch.md) | 태그 설명의 숫자와 정도 표현은 LLM이 아니라 배치가 정한다 | 채택 (2026-11-30) |
+| [ADR-003](003-rule-module-interface.md) | 판정 규칙은 공통 인터페이스를 가진 코드 모듈로 분리한다 | 채택 (2026-11-30) |
+
+관련 문서: [요구사항](../architecture/requirements.md), [품질 속성](../architecture/quality-attributes.md), [검증](../architecture/verification.md).
+
+## 다음 후보
+
+상태: 미정. [검증](../architecture/verification.md#다음-adr-후보)에서 빈틈으로 남긴 항목이다. ADR로 쓰지 않았다.
+
+| 후보 | 내용 | 상태 |
+| --- | --- | --- |
+| [빈틈 1](../architecture/verification.md#빈틈-1) | 배치 단계의 재시도 횟수와 간격 | 미정 |
+| [빈틈 2](../architecture/verification.md#빈틈-2) | 놓친 날의 데이터 백필 방식 | 미정 |
+| [빈틈 3](../architecture/verification.md#빈틈-3) | LLM 대량 실패 시 템플릿으로 공개할지, 공개를 미룰지 | 미정 |
