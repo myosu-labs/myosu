@@ -76,7 +76,7 @@ pgvector는 PostgreSQL 확장이다. AI 태그 설명은 여기에 저장한다.
 | `FilingCard` | DART 또는 EDGAR 공시 요약 | `filingId` |
 | `HypothesisCard` | 사용자의 가설과 현재 상태 | `hypothesisId` |
 | `OrderTicket` | 값이 채워진 모의 매매 주문 | `stockId`, `side`, `qty`, `priceType` |
-| `ConfirmPayment` | 구독 또는 결제 확인 | `planId`, `amount` |
+| `ConfirmPayment` | 구독 또는 결제 확인 | `planId` |
 
 ### 스펙 예
 

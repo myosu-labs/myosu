@@ -24,7 +24,7 @@
 | `hypotheses`, `hypothesis_evaluations` | PostgreSQL | 사용자 규모라 하이퍼테이블로 두지 않았다 |
 | `chat_sessions`, `chat_messages` | PostgreSQL | Hibernate |
 | `mock_accounts`, `mock_orders`, `mock_positions`, `mock_fills`, `mock_cash_entries` | PostgreSQL | Hibernate |
-| `plans`, `subscriptions`, `payments` | PostgreSQL | Hibernate |
+| `plans`, `subscriptions`, `payments`, `payment_events` | PostgreSQL | Hibernate |
 | `embeddings` | PostgreSQL, `vector` 컬럼 | 배치와 설명 작업 |
 | `daily_candles`, `investor_flows`, `daily_indicators`, `stock_daily_tags`, `theme_daily_metrics`, `sector_daily_metrics`, `macro_daily` | TimescaleDB 하이퍼테이블 | jOOQ, JDBC batch |
 
@@ -92,6 +92,7 @@ erDiagram
   users ||--o{ payments : pays
   plans ||--o{ payments : prices
   subscriptions |o--o{ payments : bills
+  payments |o--o{ payment_events : records
 ```
 
 ## 사용자와 인증
@@ -859,7 +860,9 @@ TODO: 모의 체결가의 출처. 직전 확정 종가, 15분 지연 시세, 실
 
 ## 구독과 결제
 
-청구 금액은 `plans.amount`만 쓴다. 카드 스펙의 `amount`는 쓰지 않는다. 카드 번호, CVC, 생체 정보 컬럼은 없다. 그 값은 결제 대행사로만 간다.
+청구 금액은 `plans.amount`만 쓴다. 카드 스펙에는 금액이 없다. 카드 번호, CVC, 생체 정보 컬럼은 없다. 그 값은 결제 대행사로만 간다.
+
+`userConfirmed: true`는 실수 방지다. 보안 경계가 아니다. 클라이언트는 누구나 true를 보낼 수 있다.
 
 ### `plans`
 
@@ -912,13 +915,42 @@ TODO: 결제 대행사.
 | `status` | `text` | not null | `requires_action`, `succeeded`, `failed`, `canceled` |
 | `provider` | `text` | not null | |
 | `provider_payment_id` | `text` | null | |
-| `user_confirmed_at` | `timestamptz` | not null | 사용자가 누른 시각 |
+| `user_confirmed_at` | `timestamptz` | not null | 사용자가 누른 시각. 보안 경계가 아니다 |
 | `created_at` | `timestamptz` | not null | |
 | `updated_at` | `timestamptz` | not null | |
 
 인덱스: `payments_provider_uidx` unique (`provider`, `provider_payment_id`) where `provider_payment_id` is not null. `payments_user_idx` (`user_id`, `created_at` desc).
 
 활성화는 대행사 콜백이 한 뒤에 `succeeded`가 된다. 앱이 성공이라고 말해도 상태만으로 구독을 열지 않는다.
+
+초안 기본값: 콜백은 `POST /v1/billing/webhooks/{provider}`다. 사용자 JWT가 아니다.
+
+서명은 헤더 `X-Webhook-Timestamp`와 `X-Webhook-Signature`다. 서명은 그 대행사 시크릿으로 `timestamp`, 점, raw body를 HMAC-SHA256한 hex다. 서명이 틀리면 401이고 행을 넣지 않는다.
+
+서명이 맞으면 `payment_events`에 넣는다. `(provider, provider_event_id)`가 같으면 새 행을 만들지 않는다. `processed_at`이 있으면 200이다. 없으면 처리를 다시 한다. `succeeded`를 처리한 뒤에만 결제 상태를 바꾸고 구독을 연다.
+
+2xx가 아니면 대행사가 다시 보낸다. 초안은 최소 24시간, 지수 간격이다. 처리 전에 실패하면 500이다.
+
+TODO: 대행사 이름. 이름이 달라도 이 서명 형태로 어댑터에서 맞춘다.
+
+### `payment_events`
+
+대행사 콜백 원장이다.
+
+저장소: PostgreSQL. Hibernate.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+| --- | --- | --- | --- |
+| `id` | `uuid` | PK | |
+| `provider` | `text` | not null | |
+| `provider_event_id` | `text` | not null | 재전송 판정 |
+| `payment_id` | `uuid` | FK `payments.id`, null | 매칭 전 |
+| `event_type` | `text` | not null | |
+| `payload` | `jsonb` | not null | 서명이 맞은 본문 |
+| `processed_at` | `timestamptz` | null | |
+| `received_at` | `timestamptz` | not null | |
+
+인덱스: `payment_events_provider_uidx` unique (`provider`, `provider_event_id`).
 
 ## 배치가 쓰는 순서
 

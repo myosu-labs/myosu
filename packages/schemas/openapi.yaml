@@ -1140,12 +1140,13 @@ paths:
       operationId: createCheckout
       summary: "사용자가 결제 카드를 눌러 체크아웃을 연다."
       description: |
-        userConfirmed는 true만 받는다.
-        청구 금액은 planId의 플랜 가격이다. 본문의 금액은 받지 않는다.
+        userConfirmed: true는 실수 방지다. 보안 경계가 아니다. 누구든 본문에 true를 넣을 수 있다.
+        에이전트 도구로 등록하지 않는다.
+        청구 금액은 planId의 플랜 가격이다. 스펙과 본문에 금액은 없다.
         응답의 redirectUrl로 보낸 뒤에만 카드 데이터가 결제 대행사로 간다.
         이 API는 카드 번호, CVC, 생체 정보를 받지 않는다.
-        에이전트 도구로 등록하지 않는다.
-        구독 활성화는 대행사 콜백 이후다. TODO: 콜백 계약과 대행사.
+        구독 활성화는 POST /v1/billing/webhooks/{provider} 이후다.
+        TODO: 대행사 이름.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -1169,6 +1170,70 @@ paths:
           $ref: "#/components/responses/Error"
         "422":
           $ref: "#/components/responses/Error"
+  /v1/billing/webhooks/{provider}:
+    post:
+      tags: [Billing]
+      operationId: receiveBillingWebhook
+      security: []
+      summary: "결제 대행사 콜백을 받는다."
+      description: |
+        초안 기본값. 사용자 JWT가 아니다.
+        X-Webhook-Signature는 hex HMAC-SHA256이다.
+        메시지는 timestamp, 점, raw body를 이어 붙인 것이다. 키는 그 provider의 시크릿이다.
+        서명이 틀리면 401이고 행을 넣지 않는다.
+        서명이 맞으면 payment_events에 넣는다. 같은 이벤트 id는 한 행이다.
+        processed_at이 있으면 200이다. 없으면 처리를 다시 한다.
+        succeeded를 처리한 뒤에만 결제를 성공으로 두고 구독을 연다.
+        앱의 성공 응답만으로 구독을 열지 않는다.
+        2xx가 아니면 대행사가 다시 보낸다. 초안은 최소 24시간, 지수 간격이다.
+        처리 전에 실패하면 500이다.
+        provider 이름은 TODO. 달라도 어댑터에서 이 서명 형태로 맞춘다.
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: X-Webhook-Timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+          description: "unix 초."
+        - name: X-Webhook-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+          description: "hex HMAC-SHA256. 메시지는 timestamp, 점, raw body다."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillingWebhookEvent"
+      responses:
+        "200":
+          description: "받았고 처리했다. 같은 이벤트의 재전송도 200일 수 있다."
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [received]
+                properties:
+                  received:
+                    type: boolean
+                    const: true
+        "401":
+          $ref: "#/components/responses/Error"
+        "500":
+          description: "처리 전에 실패했다. 대행사가 다시 보낸다."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     bearerAuth:
@@ -2300,6 +2365,24 @@ components:
         userConfirmed:
           type: boolean
           const: true
+          description: "true만 받는다. 실수 방지이지 보안 경계가 아니다."
+    BillingWebhookEvent:
+      type: object
+      additionalProperties: true
+      required: [id, type]
+      description: "대행사 본문. 모르는 필드는 보존한다."
+      properties:
+        id:
+          type: string
+          minLength: 1
+          description: "대행사 이벤트 id. 재전송 판정에 쓴다."
+        type:
+          type: string
+        providerPaymentId:
+          type: string
+        status:
+          type: string
+          enum: [requires_action, succeeded, failed, canceled]
     Checkout:
       type: object
       additionalProperties: false
@@ -2312,7 +2395,7 @@ components:
           type: string
         amount:
           $ref: "#/components/schemas/Decimal"
-          description: "플랜 가격. 스펙의 amount가 아니다."
+          description: "플랜 가격. 카드 스펙에는 금액이 없다."
         currency:
           type: string
         status:
