@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | `users`, `auth_identities`, `refresh_tokens`, `password_reset_tokens`, `user_profiles`, `user_theme_interests` | PostgreSQL | Hibernate |
 | `watchlists`, `watchlist_items` | PostgreSQL | Hibernate |
-| `markets`, `stocks`, `instrument_codes`, `macro_assets` | PostgreSQL | Hibernate. 종목 마스터는 배치가 upsert |
+| `markets`, `market_holidays`, `stocks`, `instrument_codes`, `macro_assets` | PostgreSQL | Hibernate. 종목 마스터는 배치가 upsert |
 | `themes`, `theme_memberships` | PostgreSQL | Hibernate. 멤버십 변경도 배치가 쓸 수 있다 |
 | `sectors`, `sector_memberships` | PostgreSQL | Hibernate. 멤버십 변경도 배치가 쓸 수 있다 |
 | `filings` | PostgreSQL | 배치가 적재, API는 Hibernate로 읽기 |
@@ -25,7 +25,7 @@
 | `chat_sessions`, `chat_messages` | PostgreSQL | Hibernate |
 | `mock_accounts`, `mock_orders`, `mock_positions`, `mock_fills`, `mock_cash_entries` | PostgreSQL | Hibernate |
 | `plans`, `subscriptions`, `payments`, `payment_events` | PostgreSQL | Hibernate |
-| `embeddings` | PostgreSQL, `vector` 컬럼 | 배치와 설명 작업 |
+| `tag_explanation_embeddings`, `filing_embeddings`, `hypothesis_embeddings` | PostgreSQL, `vector` 컬럼 | 배치와 설명 작업. `vector(1536)`은 자리표시라 마이그레이션하지 않는다 |
 | `daily_candles`, `investor_flows`, `daily_indicators`, `stock_daily_tags`, `theme_daily_metrics`, `sector_daily_metrics`, `macro_daily` | TimescaleDB 하이퍼테이블 | jOOQ, JDBC batch |
 
 하이퍼테이블의 유니크 인덱스는 시간 컬럼을 포함해야 한다. 아래 PK가 그 조건이다.
@@ -34,10 +34,11 @@
 
 ## 관계
 
-시세, 공시, 테마, 섹터는 한 그림이다. `embeddings`와 `fx_rates`는 FK가 없다. 임베딩은 `owner_type`과 `owner_id`로 대상을 가리킨다.
+시세, 공시, 테마, 섹터는 한 그림이다. `fx_rates`는 FK가 없다. 임베딩은 대상 테이블마다 있고 FK가 있다.
 
 ```mermaid
 erDiagram
+  markets ||--o{ market_holidays : closes
   markets ||--o{ stocks : lists
   stocks ||--o{ instrument_codes : maps
   stocks ||--o{ daily_candles : prints
@@ -50,6 +51,8 @@ erDiagram
   stocks ||--o{ stock_daily_tags : tagged
   tag_definitions ||--o{ tag_explanations : explains
   stocks ||--o{ tag_explanations : explains
+  tag_explanations ||--o{ tag_explanation_embeddings : embeds
+  filings ||--o{ filing_embeddings : embeds
   themes ||--o{ theme_memberships : includes
   stocks ||--o{ theme_memberships : member
   themes ||--o{ theme_daily_metrics : aggregates
@@ -76,6 +79,7 @@ erDiagram
   stocks |o--o{ hypotheses : about
   themes |o--o{ hypotheses : about
   hypotheses ||--o{ hypothesis_evaluations : checked
+  hypotheses ||--o{ hypothesis_embeddings : embeds
   users ||--o{ chat_sessions : opens
   chat_sessions ||--o{ chat_messages : holds
   users ||--o| mock_accounts : practices
@@ -83,8 +87,8 @@ erDiagram
   stocks ||--o{ mock_orders : for
   mock_orders ||--o| mock_fills : fills
   mock_accounts ||--o{ mock_cash_entries : journals
-  mock_orders ||--o{ mock_cash_entries : moves
-  mock_fills ||--o| mock_cash_entries : settles
+  mock_orders |o--o{ mock_cash_entries : moves
+  mock_fills |o--o| mock_cash_entries : settles
   mock_accounts ||--o{ mock_positions : holds
   stocks ||--o{ mock_positions : in
   users ||--o{ subscriptions : subscribes
@@ -247,6 +251,22 @@ TODO: 목록을 여러 개 둘지, 기본 하나만 둘지.
 | `timezone` | `text` | not null | IANA 이름 |
 | `currency` | `text` | not null | `KRW`, `USD` |
 | `quote_delay_seconds` | `integer` | not null | 국내는 0. 미국 무료 시세는 900 |
+
+### `market_holidays`
+
+그 시장이 쉬는 날이다. 토·일은 넣지 않아도 쉰다.
+
+저장소: PostgreSQL. 배치가 읽고, 운영이 넣는다.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+| --- | --- | --- | --- |
+| `market_code` | `text` | PK, FK `markets.code` | |
+| `holiday_date` | `date` | PK | 현지 날짜 |
+| `name` | `text` | null | |
+
+배치가 도는 날은 월–금에서 이 표의 날짜를 뺀 날이다. 국내와 미국을 따로 둔다.
+
+TODO: 날짜를 누가 넣는지.
 
 ### `stocks`
 
@@ -414,7 +434,7 @@ TODO: 요약이 추출문인지 모델 문장인지. 어느 쪽이든 권유 문
 
 ### `financial_facts`
 
-재무 수치의 긴 표다. PER과 PBR은 여기 있는 값과 일봉으로 배치가 계산해 `daily_indicators`에 넣는다. 요청 때마다 계산하지 않는다.
+재무 수치의 긴 표다. PER과 PBR은 여기 있는 값과 일봉으로 배치가 계산해 `daily_indicators`에 넣는다. 요청 때마다 계산하지 않는다. 조회 API는 이 초안에 없다.
 
 저장소: PostgreSQL. 배치.
 
@@ -491,10 +511,13 @@ TODO: 규칙 목록의 소유. 코드로 둘지, 이 테이블만으로 돌릴�
 | `stock_id` | `uuid` | PK, FK `stocks.id` | |
 | `trade_date` | `date` | PK | |
 | `tag_code` | `text` | PK, FK `tag_definitions.code` | |
+| `rule_version` | `integer` | not null | 계산에 쓴 `tag_definitions.rule_version` |
 | `evidence` | `jsonb` | not null | 규칙 입력. 문장이 아니다 |
 | `computed_at` | `timestamptz` | not null | |
 
 인덱스: `stock_daily_tags_date_idx` (`trade_date`, `tag_code`).
+
+규칙을 올려도 과거 행은 다시 쓰지 않는다. 그 행의 `rule_version`이 당시 정의다. 같은 날 다시 계산하면 그 행을 교체한다. 하루 안의 버전 이력은 남기지 않는다.
 
 `evidence`의 키는 태그마다 다르다. 예: `streakDays`, `lastTradeDate`. TODO: 태그별 스키마.
 
@@ -556,11 +579,13 @@ AI가 쓴, 왜 이 태그가 붙었는지에 대한 문장이다. 같은 `input_
 
 인덱스: `theme_memberships_stock_idx` (`stock_id`, `valid_from`).
 
+초안 기본값: 같은 테마와 종목의 기간은 겹치지 못한다. 제약 `theme_memberships_no_overlap`은 EXCLUDE USING gist (`theme_id` WITH `=`, `stock_id` WITH `=`, `daterange(valid_from, valid_to, '[)')` WITH `&&`)다. `btree_gist`가 필요하다. `valid_to`가 null이면 구간 끝이 열린다. 현재 행만 유니크하면 과거 구간이 겹친다. 다른 테마와 겹치는 것은 막지 않는다.
+
 TODO: 구성 종목을 사람이 정할지, 규칙으로 정할지.
 
 ### `theme_daily_metrics`
 
-테마의 규모, 자금 흐름, RRG 좌표다.
+테마의 규모와 자금 흐름이다. RRG는 `sector_daily_metrics`다.
 
 저장소: TimescaleDB 하이퍼테이블. 시간 컬럼은 `trade_date`. 배치.
 
@@ -637,27 +662,32 @@ TODO: 벤치마크. TODO: RS-Ratio와 RS-Momentum 창 길이. TODO: 산업 분�
 
 ## 임베딩
 
-### `embeddings`
-
 태그 설명, 공시 요약, 가설을 찾는 RAG용 벡터다. 채팅 원문을 기본으로 넣지 않는다.
 
-저장소: PostgreSQL. pgvector. 배치.
+초안 기본값: 표는 대상마다 나눈다. 다형 `owner_type`은 쓰지 않는다. 그래서 각 행은 FK가 있다.
+
+`embedding`은 `vector(1536)`이다. 자리표시다. 모델과 차원이 정해지기 전에는 이 컬럼으로 마이그레이션을 작성하지 않는다. 정해지면 컬럼을 만들고 HNSW를 붙인다.
+
+세 표의 공통 컬럼은 아래다. 대상 FK만 다르다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
 | `id` | `uuid` | PK | |
-| `owner_type` | `text` | not null | `tag_explanation`, `filing`, `hypothesis` |
-| `owner_id` | `uuid` | not null | 대상 행 id |
+| 대상 id | `uuid` | FK, not null | 아래 표 |
 | `model` | `text` | not null | |
 | `content_hash` | `text` | not null | 본문이 같으면 다시 넣지 않는다 |
-| `embedding` | `vector(1536)` | not null | 자리표시 차원 |
+| `embedding` | `vector(1536)` | not null | 자리표시. 마이그레이션하지 않는다 |
 | `created_at` | `timestamptz` | not null | |
 
-인덱스: `embeddings_owner_uidx` unique (`owner_type`, `owner_id`, `model`). `embeddings_hnsw_idx` HNSW on `embedding` using `vector_cosine_ops`.
+`tag_explanation_embeddings.tag_explanation_id`는 `tag_explanations.id`다. 설명이 새 행으로 바뀌면 임베딩도 새 행이다.
 
-FK는 없다. `owner_type`이 여러 테이블이라서다.
+`filing_embeddings.filing_id`는 `filings.id`다. 요약 해시가 바뀌면 같은 행의 벡터를 갱신한다.
 
-TODO: 임베딩 모델과 차원. 1536은 자리표시자다. 모델이 정해지면 컬럼을 바꾼다. TODO: 다형 FK 대신 테이블을 나눌지.
+`hypothesis_embeddings.hypothesis_id`는 `hypotheses.id`다. 본문 해시가 바뀌면 같은 행의 벡터를 갱신한다.
+
+각 표의 유니크는 대상 id와 `model`이다. 인덱스는 HNSW, `vector_cosine_ops`다. 컬럼을 만들기 전에는 그 인덱스 마이그레이션도 없다.
+
+TODO: 임베딩 모델과 차원.
 
 ## 가설
 
@@ -954,14 +984,14 @@ TODO: 대행사 이름. 이름이 달라도 이 서명 형태로 어댑터에서
 
 ## 배치가 쓰는 순서
 
-국내 장 마감 후, 그리고 미국 장 확정 후에 각각 돈다. 달력은 휴장을 알아야 한다.
+국내 장 마감 후, 그리고 미국 장 확정 후에 각각 돈다. 그 시장의 `market_holidays`에 있는 날과 토·일은 건너뛴다.
 
 1. `stocks`, `instrument_codes` upsert.
 2. `daily_candles`, `investor_flows`, `fx_rates`, `filings`, `financial_facts` 적재.
-3. `daily_indicators`, `stock_daily_tags`, `theme_daily_metrics`, `sector_daily_metrics`, `hypothesis_evaluations` 계산.
-4. 해시가 바뀐 태그 설명과 공시 요약만 생성하고 `embeddings`를 갱신.
+3. `daily_indicators`, `stock_daily_tags`, `theme_daily_metrics`, `sector_daily_metrics`, `hypothesis_evaluations` 계산. 태그는 당시 `rule_version`을 행에 남긴다.
+4. 해시가 바뀐 태그 설명, 공시 요약, 가설만 생성하고 타입별 임베딩 표를 갱신한다. `vector(1536)` 마이그레이션은 모델이 정해진 뒤에 한다.
 
-TODO: 크론과 휴장 달력. TODO: 미국 배치 시각.
+TODO: 크론과 휴장일 데이터 출처. TODO: 미국 배치 시각.
 
 ## 실시간 경계
 

@@ -10,6 +10,10 @@ info:
     금액과 수량은 JSON number가 아니라 십진 문자열이다.
     채팅 응답의 components는 식별자와 선택지만 담는다. 시세는 담지 않는다.
     주문과 결제는 에이전트 도구가 아니다. 사용자가 카드를 누른 앱만 그 경로를 부른다.
+    컴포넌트 스키마 파일은 packages/schemas/components에 있다. 앱과 서버가 이 파일을 같이 쓴다.
+    다른 사용자의 세션, 가설, 관심 목록, 주문, 메시지는 404다. 존재 여부를 알리지 않는다.
+    403은 users.status가 suspended일 때다. 리소스를 숨기는 데 쓰지 않는다.
+    재무제표 조회, 자연어 검색 전용 경로, 관심 목록 생성, 가설 수정은 이 초안에 없다.
     호스트는 TODO.
 servers:
   - url: /
@@ -134,6 +138,8 @@ paths:
                 $ref: "#/components/schemas/Session"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/auth/sessions/refresh:
     post:
       tags: [Auth]
@@ -161,6 +167,8 @@ paths:
                 $ref: "#/components/schemas/Session"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/auth/sessions/current:
     delete:
       tags: [Auth]
@@ -175,6 +183,8 @@ paths:
           description: "폐기했다."
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/me:
     get:
       tags: [Me]
@@ -189,6 +199,8 @@ paths:
                 $ref: "#/components/schemas/Me"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/me/onboarding:
     put:
       tags: [Me]
@@ -210,6 +222,8 @@ paths:
                 $ref: "#/components/schemas/Me"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/Error"
   /v1/home:
@@ -217,7 +231,7 @@ paths:
       tags: [Home]
       operationId: getHome
       summary: "홈. 시장 요약, 관심종목, 새 태그."
-      description: "값이 없는 자산군 카드는 빼는다. 0으로 채우지 않는다."
+      description: "값이 없는 자산군 카드는 빼는다. 0으로 채우지 않는다. newTags는 첫 페이지다. 다음은 newTagsNextCursor로 /v1/home/new-tags를 부른다."
       responses:
         "200":
           description: "홈."
@@ -227,11 +241,35 @@ paths:
                 $ref: "#/components/schemas/Home"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/home/new-tags:
+    get:
+      tags: [Home]
+      operationId: listHomeNewTags
+      summary: "홈의 새 태그."
+      description: "첫 페이지는 cursor 없이 부른다. 홈 응답의 newTags와 같다."
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: "새 태그."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagChipPage"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Error"
   /v1/watchlists:
     get:
       tags: [Home]
       operationId: listWatchlists
       summary: "내 관심 목록."
+      description: "생성, 이름 변경, 정렬 API는 이 초안에 없다. 항목 추가와 삭제만 있다."
       responses:
         "200":
           description: "목록."
@@ -248,6 +286,8 @@ paths:
                       $ref: "#/components/schemas/Watchlist"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/watchlists/{watchlistId}/items:
     post:
       tags: [Home]
@@ -276,6 +316,8 @@ paths:
                 $ref: "#/components/schemas/Watchlist"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
         "409":
@@ -293,6 +335,8 @@ paths:
           description: "뺐다."
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/markets/{market}/stocks/{symbol}:
@@ -313,6 +357,8 @@ paths:
                 $ref: "#/components/schemas/Stock"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/stocks/{stockId}:
@@ -331,6 +377,8 @@ paths:
                 $ref: "#/components/schemas/Stock"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/stocks/{stockId}/candles:
@@ -361,6 +409,8 @@ paths:
                 $ref: "#/components/schemas/CandleSeries"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
         "422":
@@ -404,6 +454,8 @@ paths:
                       $ref: "#/components/schemas/TagDetail"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/stocks/{stockId}/investor-flows:
@@ -432,6 +484,8 @@ paths:
                       $ref: "#/components/schemas/InvestorFlow"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/stocks/{stockId}/filings:
@@ -451,6 +505,8 @@ paths:
                 $ref: "#/components/schemas/FilingPage"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/filings/{filingId}:
@@ -474,6 +530,8 @@ paths:
                 $ref: "#/components/schemas/Filing"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/stocks/{stockId}/indicators:
@@ -501,6 +559,8 @@ paths:
                       $ref: "#/components/schemas/Indicator"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/themes:
@@ -540,6 +600,8 @@ paths:
                       $ref: "#/components/schemas/ThemeSnapshot"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/themes/{themeId}:
     get:
       tags: [Themes]
@@ -561,6 +623,8 @@ paths:
                 $ref: "#/components/schemas/ThemeDetail"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/themes/{themeId}/members:
@@ -580,6 +644,8 @@ paths:
                 $ref: "#/components/schemas/ThemeMemberPage"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/rotation:
@@ -610,6 +676,8 @@ paths:
                 $ref: "#/components/schemas/Rotation"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/sectors/{sectorId}:
     get:
       tags: [Themes]
@@ -633,6 +701,8 @@ paths:
                 $ref: "#/components/schemas/SectorDetail"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/sectors/{sectorId}/members:
@@ -653,6 +723,8 @@ paths:
                 $ref: "#/components/schemas/SectorMemberPage"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/chat/sessions:
@@ -672,6 +744,8 @@ paths:
                 $ref: "#/components/schemas/ChatSessionList"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/Error"
     post:
@@ -697,6 +771,8 @@ paths:
                 $ref: "#/components/schemas/ChatSession"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/chat/sessions/{sessionId}:
     get:
       tags: [Chat]
@@ -714,6 +790,8 @@ paths:
                 $ref: "#/components/schemas/ChatSessionPage"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           description: "없거나 다른 사용자의 세션이다. 둘 다 not_found다."
           content:
@@ -774,6 +852,8 @@ paths:
                   createdAt: "2026-11-26T00:00:00Z"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           description: "없거나 다른 사용자의 세션이다. 둘 다 not_found다."
           content:
@@ -824,6 +904,8 @@ paths:
                 createdAt: "2026-11-26T00:00:01Z"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           description: "없거나 다른 사용자의 메시지다. 둘 다 not_found다."
           content:
@@ -835,27 +917,26 @@ paths:
       tags: [Hypotheses]
       operationId: listHypotheses
       summary: "내 가설 목록."
+      description: "수정과 보관 API는 이 초안에 없다. archived는 배치가 쓸 수 있는 상태 값이다. 사용자가 이 초안에서 상태를 바꾸지 못한다."
       parameters:
         - name: status
           in: query
           required: false
           schema:
             $ref: "#/components/schemas/HypothesisStatus"
+        - $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           description: "가설."
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: false
-                required: [items]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/Hypothesis"
+                $ref: "#/components/schemas/HypothesisPage"
         "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
           $ref: "#/components/responses/Error"
     post:
       tags: [Hypotheses]
@@ -877,6 +958,8 @@ paths:
                 $ref: "#/components/schemas/Hypothesis"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/Error"
   /v1/hypotheses/{hypothesisId}:
@@ -895,6 +978,8 @@ paths:
                 $ref: "#/components/schemas/HypothesisDetail"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/hypotheses/{hypothesisId}/evaluations:
@@ -914,6 +999,8 @@ paths:
                 $ref: "#/components/schemas/EvaluationPage"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/mock/account:
@@ -930,6 +1017,8 @@ paths:
                 $ref: "#/components/schemas/MockAccount"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
   /v1/mock/positions:
@@ -953,6 +1042,8 @@ paths:
                       $ref: "#/components/schemas/MockPosition"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/mock/orders:
     get:
       tags: [MockTrading]
@@ -976,6 +1067,8 @@ paths:
                 $ref: "#/components/schemas/MockOrderPage"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/Error"
     post:
@@ -1024,6 +1117,8 @@ paths:
                 $ref: "#/components/schemas/MockOrder"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
         "409":
@@ -1051,6 +1146,8 @@ paths:
                 $ref: "#/components/schemas/MockOrder"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           description: "없거나 다른 사용자의 주문이다. 둘 다 not_found다."
           content:
@@ -1084,6 +1181,8 @@ paths:
                 $ref: "#/components/schemas/MockOrder"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           description: "없거나 다른 사용자의 주문이다. 둘 다 not_found다."
           content:
@@ -1113,6 +1212,8 @@ paths:
                       $ref: "#/components/schemas/Plan"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/billing/subscription:
     get:
       tags: [Billing]
@@ -1134,6 +1235,8 @@ paths:
                       - type: "null"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /v1/billing/checkouts:
     post:
       tags: [Billing]
@@ -1164,6 +1267,8 @@ paths:
                 $ref: "#/components/schemas/Checkout"
         "401":
           $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
         "409":
@@ -1227,7 +1332,11 @@ paths:
                     type: boolean
                     const: true
         "401":
-          $ref: "#/components/responses/Error"
+          description: "서명이 틀리다."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "500":
           description: "처리 전에 실패했다. 대행사가 다시 보낸다."
           content:
@@ -1344,6 +1453,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: "인증된 계정이나 users.status가 suspended라 이 경로를 쓸 수 없다."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
   schemas:
     Error:
       type: object
@@ -1352,7 +1467,15 @@ components:
       properties:
         code:
           type: string
-          description: "unauthenticated, forbidden, not_found, validation, conflict, not_confirmed, interval_not_on_main_api."
+          enum:
+            - unauthenticated
+            - forbidden
+            - not_found
+            - validation
+            - conflict
+            - not_confirmed
+            - interval_not_on_main_api
+          description: "unauthenticated는 401, forbidden은 403, not_found는 404, validation과 not_confirmed는 422, conflict는 409, interval_not_on_main_api는 501."
         message:
           type: string
     Decimal:
@@ -1481,7 +1604,7 @@ components:
     Home:
       type: object
       additionalProperties: false
-      required: [asOf, marketSummary, watchlist, newTags]
+      required: [asOf, marketSummary, watchlist, newTags, newTagsNextCursor]
       properties:
         asOf:
           type: string
@@ -1494,9 +1617,22 @@ components:
           $ref: "#/components/schemas/Watchlist"
         newTags:
           type: array
-          description: "최근 거래일에 새로 붙은 태그."
+          description: "최근 거래일에 새로 붙은 태그. 첫 페이지."
           items:
             $ref: "#/components/schemas/TagChip"
+        newTagsNextCursor:
+          type: ["string", "null"]
+    TagChipPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TagChip"
+        nextCursor:
+          type: ["string", "null"]
     MarketSummaryCard:
       type: object
       additionalProperties: false
@@ -1650,7 +1786,7 @@ components:
     TagDetail:
       type: object
       additionalProperties: false
-      required: [tagCode, label, tradeDate, evidence]
+      required: [tagCode, label, tradeDate, ruleVersion, evidence]
       properties:
         tagCode:
           type: string
@@ -1659,6 +1795,10 @@ components:
         tradeDate:
           type: string
           format: date
+        ruleVersion:
+          type: integer
+          minimum: 1
+          description: "이 태그를 계산한 tag_definitions.rule_version. 과거 행은 당시 버전을 유지한다."
         explanation:
           type: ["string", "null"]
         evidence:
@@ -2072,6 +2212,17 @@ components:
       $ref: "./components/OrderTicket.schema.json"
     ConfirmPayment:
       $ref: "./components/ConfirmPayment.schema.json"
+    HypothesisPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Hypothesis"
+        nextCursor:
+          type: ["string", "null"]
     Hypothesis:
       type: object
       additionalProperties: false
