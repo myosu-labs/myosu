@@ -681,7 +681,7 @@ TODO: 시작 예수금.
 | `account_id` | `uuid` | FK `mock_accounts.id`, not null | |
 | `stock_id` | `uuid` | FK `stocks.id`, not null | |
 | `side` | `text` | not null | `buy`, `sell` |
-| `qty` | `numeric(19,6)` | not null | |
+| `qty` | `numeric(19,6)` | not null | 0보다 큼. API는 십진 문자열. 국내 종목은 소수부가 없다 |
 | `price_type` | `text` | not null | `market`, `limit` |
 | `limit_price` | `numeric(19,4)` | null | 지정가. 사용자가 카드에 입력 |
 | `status` | `text` | not null | `filled`, `open`, `rejected`, `cancelled` |

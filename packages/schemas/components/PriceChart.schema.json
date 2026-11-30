@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.myosu.invalid/components/PriceChart.schema.json",
   "title": "PriceChart",
-  "description": "캔들 또는 라인 차트 스펙. 시세 숫자는 넣지 않는다. 앱이 symbol로 캔들을 조회한다.",
+  "description": "캔들 또는 라인 차트 스펙. 시세 숫자는 넣지 않는다. 앱이 stockId로 캔들을 조회한다.",
   "type": "object",
   "additionalProperties": false,
   "required": ["type", "version", "props"],
@@ -18,17 +18,12 @@
     "props": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["symbol"],
+      "required": ["stockId"],
       "properties": {
-        "symbol": {
+        "stockId": {
           "type": "string",
-          "minLength": 1,
-          "description": "시장 티커. 예는 005930이다."
-        },
-        "market": {
-          "type": "string",
-          "enum": ["KR", "US"],
-          "description": "생략하면 KR로 찾는다. TODO: 같은 티커가 두 시장에 있으면 필수인지 정한다."
+          "format": "uuid",
+          "description": "stocks.id. 티커와 시장은 종목 API가 준다."
         },
         "range": {
           "type": "string",
@@ -50,9 +45,9 @@
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "enum": ["MA5", "MA20", "MA60", "MA120"]
+            "enum": ["MA20", "MA60"]
           },
-          "description": "이동평균 겹침. 값은 지표 테이블에서 가져온다."
+          "description": "이동평균 겹침. daily_indicators의 ma_20, ma_60과 같다. MA5와 MA120은 그 컬럼이 생기기 전에는 없다."
         }
       }
     }

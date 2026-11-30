@@ -219,7 +219,7 @@ paths:
       tags: [Stocks]
       operationId: getStockBySymbol
       summary: "티커로 종목을 찾는다."
-      description: "컴포넌트 스펙은 symbol을 준다. 앱이 이 경로로 stockId를 얻는다."
+      description: "티커 검색용이다. 채팅 스펙은 stockId를 주므로 이 경로를 거치지 않는다. market은 경로에서 필수다."
       parameters:
         - $ref: "#/components/parameters/Market"
         - $ref: "#/components/parameters/Symbol"
@@ -607,8 +607,7 @@ paths:
                   - type: PriceChart
                     version: 1
                     props:
-                      symbol: "005930"
-                      market: KR
+                      stockId: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
                       range: 3M
                       interval: 1d
                       chartType: candle
@@ -616,8 +615,7 @@ paths:
                   - type: TagList
                     version: 1
                     props:
-                      symbol: "005930"
-                      market: KR
+                      stockId: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
                 createdAt: "2026-11-26T00:00:00Z"
         "401":
           $ref: "#/components/responses/Error"
@@ -769,8 +767,7 @@ paths:
             schema:
               $ref: "#/components/schemas/MockOrderCreate"
             example:
-              symbol: "005930"
-              market: KR
+              stockId: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
               side: buy
               qty: "1"
               priceType: market
@@ -998,6 +995,10 @@ components:
       type: string
       pattern: "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
       description: "십진 문자열."
+    PositiveDecimal:
+      type: string
+      pattern: "^(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.(?:[0-9]*[1-9][0-9]*))$"
+      description: "0보다 큰 십진 문자열. OrderTicket.qty와 같은 형식이다."
     MarketCode:
       type: string
       enum: [KR, US]
@@ -1733,24 +1734,24 @@ components:
         name:
           type: string
         qty:
-          $ref: "#/components/schemas/Decimal"
+          $ref: "#/components/schemas/PositiveDecimal"
         avgPrice:
           $ref: "#/components/schemas/Decimal"
     MockOrderCreate:
       type: object
       additionalProperties: false
-      required: [symbol, market, side, qty, priceType, userConfirmed, source]
+      required: [stockId, side, qty, priceType, userConfirmed, source]
       properties:
-        symbol:
+        stockId:
           type: string
-          minLength: 1
-        market:
-          $ref: "#/components/schemas/MarketCode"
+          format: uuid
+          description: "stocks.id. 주문서 스펙의 stockId와 같다."
         side:
           type: string
           enum: [buy, sell]
         qty:
-          $ref: "#/components/schemas/Decimal"
+          $ref: "#/components/schemas/PositiveDecimal"
+          description: "국내 종목은 소수부가 있으면 422다. 미국 종목은 소수 수량을 받는다."
         priceType:
           type: string
           enum: [market, limit]
@@ -1799,7 +1800,7 @@ components:
           type: string
           enum: [buy, sell]
         qty:
-          $ref: "#/components/schemas/Decimal"
+          $ref: "#/components/schemas/PositiveDecimal"
         priceType:
           type: string
           enum: [market, limit]

@@ -69,13 +69,13 @@ pgvector는 PostgreSQL 확장이다. AI 태그 설명은 여기에 저장한다.
 
 | 이름 | 용도 | 주요 props |
 | --- | --- | --- |
-| `PriceChart` | 캔들 또는 라인 차트 | `symbol`, `range`, `interval`, `overlays`. 겹침 예는 MA |
-| `TagList` | 규칙 기반 종목 태그와 AI 설명 | `symbol` |
+| `PriceChart` | 캔들 또는 라인 차트 | `stockId`, `range`, `interval`, `overlays`. 겹침은 MA20, MA60 |
+| `TagList` | 규칙 기반 종목 태그와 AI 설명 | `stockId` |
 | `ThemeMap` | 테마와 섹터의 자금 흐름 지도 | `market`, `period` |
 | `RotationQuadrant` | RRG 섹터 로테이션 4분면 | `universe`, `period` |
 | `FilingCard` | DART 또는 EDGAR 공시 요약 | `filingId` |
 | `HypothesisCard` | 사용자의 가설과 현재 상태 | `hypothesisId` |
-| `OrderTicket` | 값이 채워진 모의 매매 주문 | `symbol`, `side`, `qty`, `priceType` |
+| `OrderTicket` | 값이 채워진 모의 매매 주문 | `stockId`, `side`, `qty`, `priceType` |
 | `ConfirmPayment` | 구독 또는 결제 확인 | `planId`, `amount` |
 
 ### 스펙 예
@@ -83,8 +83,9 @@ pgvector는 PostgreSQL 확장이다. AI 태그 설명은 여기에 저장한다.
 ```json
 {
   "type": "PriceChart",
+  "version": 1,
   "props": {
-    "symbol": "005930",
+    "stockId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
     "range": "3M",
     "overlays": ["MA20", "MA60"]
   }

@@ -18,16 +18,12 @@
     "props": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["symbol", "side", "qty", "priceType"],
+      "required": ["stockId", "side", "qty", "priceType"],
       "properties": {
-        "symbol": {
+        "stockId": {
           "type": "string",
-          "minLength": 1
-        },
-        "market": {
-          "type": "string",
-          "enum": ["KR", "US"],
-          "description": "생략하면 KR로 찾는다."
+          "format": "uuid",
+          "description": "stocks.id."
         },
         "side": {
           "type": "string",
@@ -35,9 +31,9 @@
           "description": "buy는 매수, sell은 매도."
         },
         "qty": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "주 수. 카드에서 사용자가 바꿀 수 있다. 확정 요청에 실리는 값이 주문 수량이다. TODO: LLM이 수량을 채우는 일을 막을지, 카드의 초기값만 허용할지 정한다."
+          "type": "string",
+          "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.(?:[0-9]*[1-9][0-9]*))$",
+          "description": "0보다 큰 십진 문자열. 확정 요청의 qty와 같은 형식이다. 카드에서 사용자가 바꿀 수 있고, 확정 요청에 실리는 값이 주문 수량이다. 국내 종목은 소수부가 있으면 확정에서 422다. TODO: LLM이 수량을 채우는 일을 막을지, 카드의 초기값만 허용할지 정한다."
         },
         "priceType": {
           "type": "string",

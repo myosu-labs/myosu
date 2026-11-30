@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.myosu.invalid/components/TagList.schema.json",
   "title": "TagList",
-  "description": "규칙 기반 종목 태그와 AI 설명 스펙. 태그 문구와 설명 본문은 넣지 않는다. 앱이 symbol로 태그를 조회한다.",
+  "description": "규칙 기반 종목 태그와 AI 설명 스펙. 태그 문구와 설명 본문은 넣지 않는다. 앱이 stockId로 태그를 조회한다.",
   "type": "object",
   "additionalProperties": false,
   "required": ["type", "version", "props"],
@@ -18,16 +18,12 @@
     "props": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["symbol"],
+      "required": ["stockId"],
       "properties": {
-        "symbol": {
+        "stockId": {
           "type": "string",
-          "minLength": 1
-        },
-        "market": {
-          "type": "string",
-          "enum": ["KR", "US"],
-          "description": "생략하면 KR로 찾는다. TODO: 티커 충돌 시 필수인지 정한다."
+          "format": "uuid",
+          "description": "stocks.id."
         }
       }
     }
