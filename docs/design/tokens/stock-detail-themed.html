@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=390, initial-scale=1" />
+  <title>묘수 · 종목 상세 (tokens)</title>
+  <link rel="stylesheet" href="../../../design/tokens/theme.css" />
+  <style>
+    body.themed { background: var(--bg-default); color: var(--text-primary); }
+    body.themed.screen { width: 390px; min-height: 844px; }
+    .phone { width: 390px; height: 844px; background: var(--bg-default); position: relative; overflow: hidden; display: flex; flex-direction: column; }
+    .status { height: 54px; padding: 14px 28px 0; display: flex; align-items: flex-end; justify-content: space-between; flex-shrink: 0; }
+    .status .time { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; line-height: 18px; }
+    .status .icons { display: flex; align-items: center; gap: 6px; padding-bottom: 1px; color: var(--icon-default); }
+    .status .icons svg { display: block; }
+    .back-fab {
+      position: absolute; top: 58px; left: 16px; width: 40px; height: 40px; border-radius: 20px;
+      background: var(--fab-bg); border: 1px solid var(--fab-border); box-shadow: var(--fab-shadow);
+      display: flex; align-items: center; justify-content: center; z-index: 30;
+    }
+    .nav { height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .nav-left-space, .nav-right { min-width: 40px; }
+    .nav-right { display: flex; justify-content: flex-end; }
+    .icon-btn { width: 32px; height: 32px; border-radius: 16px; background: var(--surface-chip); display: flex; align-items: center; justify-content: center; }
+    .title-block { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+    .title-block .name { font-size: 17px; font-weight: 600; letter-spacing: -0.03em; }
+    .title-block .ticker { font-size: 13px; color: var(--text-tertiary); font-weight: 500; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+    .price-block { padding: 4px 20px 6px; }
+    .px { font-size: 32px; font-weight: 700; letter-spacing: -0.04em; line-height: 40px; font-variant-numeric: tabular-nums; }
+    .px-row { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
+    .px-chg { font-size: 14px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .px-time { font-size: 13px; color: var(--text-tertiary); font-weight: 500; }
+    .ask-link { margin-top: 6px; font-size: 13px; font-weight: 500; color: var(--text-brand); display: inline-flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--brand-default); padding-bottom: 1px; }
+    .up { color: var(--price-up); }
+    .down { color: var(--price-down); }
+    .periods { display: flex; gap: 6px; padding: 6px 20px 4px; }
+    .period { font-size: 13px; font-weight: 500; color: var(--text-tertiary); padding: 5px 9px; border-radius: 6px; }
+    .period.on { background: var(--brand-muted); color: var(--text-brand); font-weight: 600; }
+    .chart-wrap { padding: 0 12px 2px; height: 118px; flex-shrink: 0; }
+    .chart-wrap svg { display: block; width: 100%; height: 100%; }
+    .chart-legend { display: flex; gap: 10px; padding: 0 20px 0; font-size: 13px; color: var(--text-tertiary); font-weight: 500; }
+    .section-rule { height: var(--section-divider-height); background: var(--section-divider); margin: var(--section-gap-around) 0; flex-shrink: 0; }
+    .detail-body > .section-rule { margin-left: -20px; margin-right: -20px; }
+    .chart-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .leg { width: 12px; height: 0; border-top: 1.5px solid var(--chart-ma20); display: inline-block; }
+    .leg.ma5 { border-top-color: var(--chart-ma5); }
+    .leg.ma60 { border-top-color: var(--chart-ma60); border-top-style: dashed; }
+    .detail-body { flex: 1; padding: 0 20px 128px; overflow: hidden; display: flex; flex-direction: column; gap: 0; }
+    .block-label { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 8px; display: flex; align-items: baseline; justify-content: space-between; }
+    .block-label .meta { font-size: 13px; color: var(--text-tertiary); font-weight: 500; }
+    .tags { display: flex; flex-wrap: wrap; gap: var(--chip-gap); }
+    .tag { display: inline-flex; align-items: center; font-size: var(--chip-font-size); font-weight: 500; line-height: var(--chip-line-height); padding: var(--chip-padding-y) var(--chip-padding-x); background: var(--chip-bg); color: var(--chip-text); border-radius: var(--chip-radius); letter-spacing: -0.02em; }
+    .tag.is-selected { background: var(--chip-bg-selected); color: var(--chip-text-selected); font-weight: 600; }
+    .tag-expl { margin-top: 6px; font-size: 13px; line-height: 20px; color: var(--text-secondary); letter-spacing: -0.02em; }
+    .price-block .tags { margin-top: 8px; }
+    .flows { display: flex; flex-direction: column; gap: 8px; }
+    .flow-row { display: grid; grid-template-columns: 72px 1fr 96px; align-items: center; gap: 8px; font-size: var(--flow-font-size); line-height: var(--flow-line-height); }
+    .who { color: var(--text-secondary); font-weight: 500; display: flex; align-items: center; gap: 5px; }
+    .who i { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .amt { text-align: right; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 10px; background: var(--surface-chip); border-radius: 4px; overflow: hidden; }
+    .bar-track .bar { height: 100%; border-radius: 4px; }
+    .bar.up { background: var(--price-up); }
+    .bar.down { background: var(--price-down); }
+    .filings { display: flex; flex-direction: column; }
+    .filing { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border-subtle); align-items: flex-start; }
+    .filing:first-child { border-top: 0; padding-top: 0; }
+    .f-date { width: 44px; flex-shrink: 0; font-size: 13px; color: var(--text-tertiary); font-weight: 500; line-height: 1.35; padding-top: 1px; font-variant-numeric: tabular-nums; }
+    .f-title { font-size: 13px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .f-src { font-size: 13px; color: var(--text-tertiary); margin-top: 2px; }
+    .dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 16px 8px; display: flex; flex-direction: column; align-items: center; z-index: 20; background: var(--bg-default); }
+    .island-detail {
+      width: var(--island-width-action); height: 58px;
+      padding: 0 var(--island-padding) 0 var(--island-padding-inline);
+      border-radius: 30px; background: var(--island-bg); color: var(--island-text);
+      box-shadow: var(--island-shadow), inset 0 0 0 var(--border-width-thin) var(--island-border);
+      display: flex; align-items: center; justify-content: center; gap: var(--space-3);
+      font-size: 15px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap;
+    }
+    .island-detail .island-cta-btn {
+      width: calc(var(--island-height) - (var(--island-padding) * 2));
+      height: calc(var(--island-height) - (var(--island-padding) * 2));
+      border-radius: var(--radius-full);
+      background: var(--island-cta-bg); color: var(--island-cta-text);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .island-detail .island-cta-btn svg { width: var(--icon-md); height: var(--icon-md); display: block; }
+    .home-indicator { width: 134px; height: 5px; background: var(--home-indicator); border-radius: 3px; margin: 8px auto 0; }
+  </style>
+</head>
+<body class="themed screen">
+  <div class="phone" id="screen">
+    <div class="status">
+      <div class="time">14:10</div>
+      <div class="icons" aria-hidden="true">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.6"/><rect x="4.5" y="5" width="3" height="7" rx="0.6"/><rect x="9" y="2.5" width="3" height="9.5" rx="0.6"/><rect x="13.5" y="0" width="3" height="12" rx="0.6"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 8.2A7.2 7.2 0 0 1 8 4.4a7.2 7.2 0 0 1 7 3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.4 9.4A4.5 4.5 0 0 1 8 6.8a4.5 4.5 0 0 1 4.6 2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1.1" fill="currentColor"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="1" width="21" height="10" rx="2.2" stroke="currentColor" stroke-width="1"/><rect x="2" y="2.5" width="16" height="7" rx="1.2" fill="currentColor"/><path d="M23 4.2v3.6c.9-.4.9-3.2 0-3.6Z" fill="currentColor"/></svg>
+      </div>
+    </div>
+
+    <button class="back-fab" aria-label="뒤로" type="button">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M11.5 3.5 6 9l5.5 5.5" stroke="var(--fab-icon)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <nav class="nav">
+      <div class="nav-left-space" aria-hidden="true"></div>
+      <div class="title-block">
+        <div class="name">삼성전자</div>
+        <div class="ticker">005930</div>
+      </div>
+      <div class="nav-right">
+        <div class="icon-btn" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.8 9.3 6h3.5l-2.8 2.1 1.1 3.3L8 9.5 4.9 11.4 6 8.1 3.2 6h3.5L8 2.8Z" stroke="var(--icon-default)" stroke-width="1.3" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </nav>
+
+    <section class="price-block">
+      <div class="px up">71,200</div>
+      <div class="px-row">
+        <div class="px-chg up">▲ 1,200 (1.71%)</div>
+        <div class="px-time">오늘 14:10</div>
+      </div>
+      <div class="tags">
+        <span class="tag is-selected">외국인 5일 연속 순매수</span>
+        <span class="tag">거래량 20일 평균 상회</span>
+      </div>
+      <p class="tag-expl">최근 5거래일 동안 외국인 순매수 금액이 모두 양수입니다.</p>
+      <div class="ask-link">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.6 8.6 2 10.2l1.8-.4" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M3.4 8.2A3.7 3.7 0 1 1 8.6 8.6L9.8 9.7l-1.6-.3" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        이 종목, 묘수에게 물어보기
+      </div>
+    </section>
+
+    <div class="periods">
+      <div class="period">1일</div>
+      <div class="period">1주</div>
+      <div class="period">1개월</div>
+      <div class="period on">3개월</div>
+      <div class="period">1년</div>
+      <div class="period">더보기</div>
+    </div>
+
+    <div class="chart-wrap" aria-hidden="true">
+      <svg viewBox="0 0 366 148" fill="none">
+        <path d="M8 22 H358" stroke="var(--chart-grid)"/>
+        <path d="M8 58 H358" stroke="var(--chart-grid)"/>
+        <path d="M8 94 H358" stroke="var(--chart-grid)"/>
+        <path d="M8 118 H358" stroke="var(--chart-grid)"/>
+        <path d="M16 100 C 60 98, 120 90, 180 84 S 270 72, 350 64" stroke="var(--chart-ma5)" stroke-width="1.2"/>
+        <path d="M16 96 C 70 100, 120 86, 170 80 S 260 62, 350 46" stroke="var(--chart-ma20)" stroke-width="1.3"/>
+        <path d="M16 106 C 70 104, 120 96, 170 88 S 260 80, 350 68" stroke="var(--chart-ma60)" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <path d="M16 112 L40 106 L64 110 L88 94 L112 100 L136 82 L160 88 L184 70 L208 74 L232 52 L256 58 L280 42 L304 46 L328 32 L350 26" stroke="var(--border-strong)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M256 58 L280 42 L304 46 L328 32 L350 26" stroke="var(--price-up)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="350" cy="26" r="3" fill="var(--price-up)"/>
+        <!-- volume -->
+        <rect x="20" y="136" width="6" height="8" fill="var(--chart-vol-down)"/>
+        <rect x="48" y="132" width="6" height="12" fill="var(--chart-vol-up)"/>
+        <rect x="76" y="134" width="6" height="10" fill="var(--chart-vol-down)"/>
+        <rect x="104" y="128" width="6" height="16" fill="var(--chart-vol-up)"/>
+        <rect x="132" y="130" width="6" height="14" fill="var(--chart-vol-up)"/>
+        <rect x="160" y="133" width="6" height="11" fill="var(--chart-vol-down)"/>
+        <rect x="188" y="126" width="6" height="18" fill="var(--chart-vol-up)"/>
+        <rect x="216" y="131" width="6" height="13" fill="var(--chart-vol-down)"/>
+        <rect x="244" y="124" width="6" height="20" fill="var(--chart-vol-up)"/>
+        <rect x="272" y="129" width="6" height="15" fill="var(--chart-vol-up)"/>
+        <rect x="300" y="127" width="6" height="17" fill="var(--chart-vol-down)"/>
+        <rect x="328" y="122" width="6" height="22" fill="var(--chart-vol-up)"/>
+        <text x="16" y="16" fill="var(--chart-axis)" font-size="13" font-family="Pretendard, sans-serif">80,000</text>
+        <text x="16" y="54" fill="var(--chart-axis)" font-size="13" font-family="Pretendard, sans-serif">72,000</text>
+        <text x="16" y="90" fill="var(--chart-axis)" font-size="13" font-family="Pretendard, sans-serif">64,000</text>
+      </svg>
+    </div>
+    <div class="chart-legend">
+      <span><i class="leg ma5"></i> MA5</span>
+      <span><i class="leg"></i> MA20</span>
+      <span><i class="leg ma60"></i> MA60</span>
+      <span>3개월 · 일봉</span>
+    </div>
+
+    <div class="section-rule" aria-hidden="true"></div>
+
+    <div class="detail-body">
+      <section>
+        <div class="block-label">투자자별 매매동향 <span class="meta">11월 24일 · 장 마감 후</span></div>
+        <div class="flows">
+          <div class="flow-row">
+            <div class="who"><i style="background:var(--chart-flow-foreign)"></i>외국인</div>
+            <div class="bar-track"><div class="bar up" style="width:92%"></div></div>
+            <div class="amt up">+1,240억</div>
+          </div>
+          <div class="flow-row">
+            <div class="who"><i style="background:var(--chart-flow-institution)"></i>기관</div>
+            <div class="bar-track"><div class="bar down" style="width:28%"></div></div>
+            <div class="amt down">−320억</div>
+          </div>
+          <div class="flow-row">
+            <div class="who"><i style="background:var(--chart-flow-retail)"></i>개인</div>
+            <div class="bar-track"><div class="bar down" style="width:68%"></div></div>
+            <div class="amt down">−890억</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-rule" aria-hidden="true"></div>
+
+      <section>
+        <div class="block-label">공시 <span class="meta">DART</span></div>
+        <div class="filings">
+          <div class="filing">
+            <div class="f-date">11.21</div>
+            <div>
+              <div class="f-title">연결재무제표기준영업(잠정)실적(공정공시)</div>
+              <div class="f-src">분기보고서 잠정 · 삼성전자</div>
+            </div>
+          </div>
+          <div class="filing">
+            <div class="f-date">11.14</div>
+            <div>
+              <div class="f-title">현금·현물배당 결정</div>
+              <div class="f-src">배당 관련 · 삼성전자</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="dock">
+      <nav class="island-detail" aria-label="모의투자 주문">모의투자 주문<span class="island-cta-btn" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none"><path d="M3.5 9h11M10 5l4.5 4-4.5 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></nav>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>묘수 · 가설 기록</title>
+  <link rel="stylesheet" href="../../../design/tokens/theme.css" />
+  <link rel="stylesheet" href="../components/components.css" />
+</head>
+<body class="themed screen">
+  <div class="phone is-push is-tall" id="screen">
+    <div class="status">
+  <div class="time">14:10</div>
+  <div class="icons" aria-hidden="true">
+    <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.6"/><rect x="4.5" y="5" width="3" height="7" rx="0.6"/><rect x="9" y="2.5" width="3" height="9.5" rx="0.6"/><rect x="13.5" y="0" width="3" height="12" rx="0.6"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 8.2A7.2 7.2 0 0 1 8 4.4a7.2 7.2 0 0 1 7 3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.4 9.4A4.5 4.5 0 0 1 8 6.8a4.5 4.5 0 0 1 4.6 2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1.1" fill="currentColor"/></svg>
+    <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="1" width="21" height="10" rx="2.2" stroke="currentColor" stroke-width="1"/><rect x="2" y="2.5" width="16" height="7" rx="1.2" fill="currentColor"/><path d="M23 4.2v3.6c.9-.4.9-3.2 0-3.6Z" fill="currentColor"/></svg>
+  </div>
+</div>
+    <button class="fab" type="button" aria-label="뒤로"><svg viewBox="0 0 18 18" fill="none"><path d="M11.5 3.5 6 9l5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <nav class="nav">
+      <div class="nav-left-space" aria-hidden="true"></div>
+      <div class="title-block"></div>
+      <div class="nav-left-space" aria-hidden="true"></div>
+    </nav>
+    <main class="body">
+      <form class="hypo-form" action="#">
+        <div class="field">
+          <span class="field-label">가설</span>
+          <div class="field-box is-area"><span class="ph">어떤 흐름이 이어질까요? 확인하고 싶은 조건을 적어 주세요.</span></div>
+        </div>
+        <div class="field">
+          <span class="field-label">종목</span>
+          <div class="field-box"><span class="ph">종목명 또는 코드</span></div>
+        </div>
+        <div class="field">
+          <span class="field-label">관찰 기간</span>
+          <div class="chips" aria-label="관찰 기간">
+            <span class="chip">2주</span>
+            <span class="chip is-selected">한 달</span>
+            <span class="chip">실적 시즌까지</span>
+          </div>
+        </div>
+        <button class="btn btn-lg btn-primary" type="button">저장</button>
+        <p class="field-helper">저장하면 장 마감 후 데이터로 상태를 따라갑니다. 매수나 매도를 권하지는 않아요.</p>
+      </form>
+    </main>
+    <div class="dock">
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+</body>
+</html>
