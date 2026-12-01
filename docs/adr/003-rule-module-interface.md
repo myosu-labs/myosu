@@ -25,7 +25,7 @@
 
 ## 후속 과제
 
-- `Rule` 인터페이스에 필요한 과거 기간 선언을 추가한다. [ADR-005](005-missed-date-backfill.md).
+- `Rule` 인터페이스에 필요한 과거 기간 선언을 추가한다. [ADR-006](006-missed-date-backfill.md).
 
 ## 다시 검토할 조건
 
