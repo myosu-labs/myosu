@@ -73,8 +73,11 @@
   --island-placeholder: #6B6B75;
   --island-cta-bg: #0E7C72;
   --island-cta-text: #FFFFFF;
-  --island-send-bg: #0E7C72;
-  --island-send-icon: #FFFFFF;
+  --island-send-bg: #FFFFFF;
+  --island-send-icon: #18181B;
+  --island-send-border: #D4D4D8;
+  --island-send-border-width: 1px;
+  --island-send-shadow: 0 2px 8px rgba(0,0,0,0.10);
   --island-border: #D4D4D8;
   --island-tab-active-bg: #FFFFFF;
   --island-bg-pressed: #D4D4D8;
@@ -232,8 +235,13 @@
   --island-cta-bg-pressed: #0B675F;
   --island-cta-bg-disabled: #B4B4BB;
   --island-cta-text-disabled: #8C8C96;
-  --island-send-bg-disabled: #B4B4BB;
-  --island-send-icon-disabled: #3F3F46;
+  --island-send-bg-disabled: #FFFFFF;
+  --island-send-icon-disabled: #8C8C96;
+  --island-send-shadow-disabled: none;
+  --island-send-bg-pressed: #E8E8EA;
+  --island-send-shadow-pressed: none;
+  --chat-send-icon-size: 20px;
+  --chat-send-pressed-scale: 0.94;
 
   /* fab */
   --fab-size: 40px;
@@ -389,7 +397,28 @@
   --theme-map-bg-pressed: #E8E8EA;
   --theme-map-bg-in: #FDECEC;
   --theme-map-bg-out: #E8EEFB;
-  --rrg-height: 220px;
+  --theme-map-height: 260px;
+  --theme-map-divider: 2px;
+  --theme-map-bg-in-weak: #FDECEC;
+  --theme-map-bg-in-mid: #F7C8C8;
+  --theme-map-bg-in-strong: #F0A8A8;
+  --theme-map-bg-out-weak: #E8EEFB;
+  --theme-map-bg-out-mid: #C9D7F5;
+  --theme-map-bg-out-strong: #A8C0F0;
+  --theme-map-bg-flat: #F4F4F5;
+  --rrg-height: 240px;
+  --rrg-trail-width: 2px;
+  --rrg-trail-width-muted: 1.5px;
+  --rrg-head-size: 12px;
+  --rrg-tail-dot-size: 4px;
+  --rrg-trail: #27272A;
+  --rrg-trail-muted: #8C8C96;
+  --rrg-trail-op-start: 0.22;
+  --rrg-trail-op-mid: 0.55;
+  --rrg-trail-op-end: 1;
+  --rrg-trail-muted-op-start: 0.16;
+  --rrg-trail-muted-op-mid: 0.28;
+  --rrg-trail-muted-op-end: 0.42;
   --rrg-radius: 12px;
   --rrg-leading-bg: #E7F6F4;
   --rrg-weakening-bg: #FFF8EB;
@@ -399,6 +428,83 @@
   --rrg-dot: #27272A;
   --rrg-label: #6B6B75;
   --rrg-axis: #D4D4D8;
+  --chip-bg-on: #E8E8EA;
+  --chip-text-on: #18181B;
+  --chip-bg-add: #00000000;
+  --chip-text-add: #5C5C66;
+  --chip-border-add: #D4D4D8;
+  --seg-height: 40px;
+  --seg-padding: 4px;
+  --seg-radius: 9999px;
+  --seg-bg: #F4F4F5;
+  --seg-item-radius: 9999px;
+  --seg-item-bg-active: #FFFFFF;
+  --seg-text: #5C5C66;
+  --seg-text-active: #18181B;
+  --seg-item-shadow: 0 1px 3px rgba(0,0,0,0.10);
+  --summary-card-padding: 20px;
+  --summary-card-title-size: 17px;
+  --summary-card-title-leading: 24px;
+  --summary-preview-height: 80px;
+  --summary-preview-radius: 12px;
+  --summary-card-gap: 16px;
+  --pick-row-height: 48px;
+  --theme-map-preview-pad: 8px;
+  --scrim-bg: #18181B99;
+  --phone-dock-space-push: 48px;
+  --z-scrim: 15;
+  --z-sheet: 25;
+  --asset-large-min-height: 160px;
+  --asset-large-gap: 16px;
+  --asset-large-padding: 20px;
+  --asset-name-size: 17px;
+  --asset-name-leading: 24px;
+  --asset-chg-size: 20px;
+  --asset-chg-leading: 28px;
+  --theme-map-height-lg: 300px;
+  --theme-map-selected-width: 2px;
+  --theme-map-selected: #0E7C72;
+  --theme-map-selected-z: 1;
+  --theme-map-name-size-lg: 15px;
+  --theme-map-name-leading-lg: 22px;
+  --rrg-height-lg: 280px;
+  --ask-myosu-gap: 8px;
+  --ask-myosu-icon-size: 16px;
+  --ask-myosu-text: #0B675F;
+  --ask-myosu-padding-y: 8px;
+  --stock-list-gap: 32px;
+  --stock-list-title-size: 15px;
+  --stock-list-title-leading: 22px;
+  --chat-empty-pad-top: 40px;
+  --chat-empty-title-gap: 12px;
+  --chat-empty-prompt-gap: 24px;
+  --search-height-nav: 40px;
+  --search-caret-width: 2px;
+  --search-caret-height: 16px;
+  --search-caret: #18181B;
+  --search-clear-size: 16px;
+  --chip-dismiss-size: 16px;
+  --chip-dismiss-gap: 4px;
+  --status-chip-radius-pill: 9999px;
+  --status-chip-bg-watching: #F4F4F5;
+  --status-chip-text-watching: #18181B;
+  --status-chip-bg-held: #E7F6F4;
+  --status-chip-text-held: #0B675F;
+  --status-chip-bg-broken: #FFF8EB;
+  --status-chip-text-broken: #92400E;
+  --status-chip-bg-ended: #F4F4F5;
+  --status-chip-text-ended: #5C5C66;
+  --hypo-card-gap: 20px;
+  --hypo-card-padding: 20px;
+  --hypo-statement-size: 16px;
+  --hypo-statement-leading: 24px;
+  --hypo-stock-gap: 16px;
+  --hypo-timeline-gap: 20px;
+  --field-area-height: 128px;
+
+
+
+
   --chat-thread-gap: 32px;
   --chat-bubble-max-user: 260px;
   --chat-bubble-max-agent: 330px;
@@ -473,6 +579,23 @@
   --more-font-size: 14px;
   --more-color: #5C5C66;
 
+  --search-height: 48px;
+  --search-padding-x: 16px;
+  --search-radius: 9999px;
+  --search-gap: 8px;
+  --search-bg: #F4F4F5;
+  --search-text: #18181B;
+  --search-placeholder: #6B6B75;
+  --search-icon: #6B6B75;
+  --search-icon-size: 16px;
+
+  --asset-gap: 8px;
+  --asset-padding-y: 20px;
+  --asset-padding-x: 8px;
+  --asset-radius: 12px;
+  --asset-bg: #F4F4F5;
+  --asset-min-height: 88px;
+
   /* Tab island color variants — comparison only. Default --island-* is solid light gray (neutral.100). */
   --island-v-white-bg: #FFFFFF;
   --island-v-white-text-active: #18181B;
@@ -536,6 +659,34 @@
   --island-v-teal-border: #C5EBE6;
   --island-v-teal-shadow: 0 10px 28px rgba(0,0,0,0.20);
   --island-v-teal-blur: 0px;
+
+  /* brand / app icon + chat avatar */
+  --brand-icon-field: #0E7C72;
+  --brand-icon-glyph: #FFFFFF;
+  --brand-icon-field-light: #E8E8EA;
+  --brand-icon-outline: #18181B;
+  --brand-icon-forearm: #E8E8EA;
+  --brand-icon-size-app: 1024px;
+  --brand-icon-size-phone: 60px;
+  --brand-icon-size-spotlight: 40px;
+  --brand-icon-size-settings: 29px;
+  --brand-icon-size-settings: 29px;
+  --brand-icon-size-home-2x: 120px;
+  --brand-icon-size-home-3x: 180px;
+  --brand-icon-field-inverse: #FFFFFF;
+  --brand-icon-stroke: 32px;
+  --brand-icon-stroke-small: 48px;
+  --brand-avatar-bg: transparent;
+  --brand-avatar-ink: #18181B;
+  --brand-avatar-eye: #FFFFFF;
+  --brand-avatar-border: #D4D4D8;
+  --brand-avatar-shadow: 0 2px 6px rgba(24,24,27,0.10);
+  --brand-avatar-size: 32px;
+  --brand-avatar-size-lg: 40px;
+  --brand-avatar-size-sm: 24px;
+  --brand-avatar-glyph: #18181B;
+  --brand-avatar-bg-muted: transparent;
+  --brand-avatar-glyph-muted: #18181B;
 }
 
 

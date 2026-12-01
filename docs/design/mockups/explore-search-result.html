@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>묘수 · 검색 · 결과</title>
+  <link rel="stylesheet" href="../../../design/tokens/theme.css" />
+  <link rel="stylesheet" href="../components/components.css" />
+</head>
+<body class="themed screen">
+  <div class="phone is-push is-tall" id="screen">
+    <div class="status">
+  <div class="time">14:10</div>
+  <div class="icons" aria-hidden="true">
+    <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="0.6"/><rect x="4.5" y="5" width="3" height="7" rx="0.6"/><rect x="9" y="2.5" width="3" height="9.5" rx="0.6"/><rect x="13.5" y="0" width="3" height="12" rx="0.6"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 8.2A7.2 7.2 0 0 1 8 4.4a7.2 7.2 0 0 1 7 3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.4 9.4A4.5 4.5 0 0 1 8 6.8a4.5 4.5 0 0 1 4.6 2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1.1" fill="currentColor"/></svg>
+    <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="1" width="21" height="10" rx="2.2" stroke="currentColor" stroke-width="1"/><rect x="2" y="2.5" width="16" height="7" rx="1.2" fill="currentColor"/><path d="M23 4.2v3.6c.9-.4.9-3.2 0-3.6Z" fill="currentColor"/></svg>
+  </div>
+</div>
+    <button class="fab" type="button" aria-label="뒤로"><svg viewBox="0 0 18 18" fill="none"><path d="M11.5 3.5 6 9l5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <nav class="nav is-search">
+      <div class="nav-left-space" aria-hidden="true"></div>
+      <div class="search-bar" role="search">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.4" stroke="currentColor" stroke-width="1.4"/><path d="M10.4 10.4 13.2 13.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span class="query">외국인이 5일 연속 사는 반도체 종목</span>
+        <button class="search-clear" type="button" aria-label="지우기"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M5.8 5.8 10.2 10.2M10.2 5.8 5.8 10.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+    <main class="body is-search">
+      <div class="filter-row" aria-label="해석된 조건">
+        <span class="chip is-filter is-on">외국인 순매수 5일 연속<button class="chip-x" type="button" aria-label="외국인 순매수 5일 연속 지우기"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></span>
+        <span class="chip is-filter is-on">반도체<button class="chip-x" type="button" aria-label="반도체 지우기"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></span>
+      </div>
+      <div class="list-wrap stock-list">
+        <div class="list-row">
+          <div class="left"><div><span class="s-name">삼성전자</span><span class="s-code">005930</span></div><div class="chips"><span class="chip">외국인 5일 연속 순매수</span></div></div>
+          <div class="right">
+            <div class="s-price is-up">71,200</div>
+            <div class="change change-sm is-up">+1.71%</div>
+          </div>
+        </div>
+        <div class="list-row">
+          <div class="left"><div><span class="s-name">SK하이닉스</span><span class="s-code">000660</span></div><div class="chips"><span class="chip">메모리 테마 유입</span></div></div>
+          <div class="right">
+            <div class="s-price is-up">178,500</div>
+            <div class="change change-sm is-up">+2.35%</div>
+          </div>
+        </div>
+      </div>
+      <button class="ask-myosu search-follow" type="button">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 3.5h9A1.5 1.5 0 0 1 14 5v5.5A1.5 1.5 0 0 1 12.5 12H8l-3.2 2.2V12H3.5A1.5 1.5 0 0 1 2 10.5V5A1.5 1.5 0 0 1 3.5 3.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <span>묘수에게 이어서 물어보기</span>
+      </button>
+
+    </main>
+    <div class="dock">
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+</body>
+</html>

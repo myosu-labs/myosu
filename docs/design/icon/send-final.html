@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>묘수 · 전송 버튼 확정</title>
+  <link rel="stylesheet" href="../../../design/tokens/theme.css" />
+  <link rel="stylesheet" href="../components/components.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg-muted); color: var(--text-primary); }
+    body {
+      font-family: "Pretendard", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: geometricPrecision;
+      word-break: keep-all;
+    }
+    #page { width: 1080px; padding: 48px 48px 56px; background: var(--bg-muted); }
+    .kicker { font-size: 13px; color: var(--text-tertiary); margin-bottom: 8px; }
+    h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 12px; }
+    h2 { font-size: 20px; font-weight: 700; margin: 36px 0 14px; }
+    .lede, .note {
+      font-size: 15px; line-height: 1.55; color: var(--text-secondary); max-width: 920px;
+    }
+    .lede { margin-bottom: 28px; }
+    .note { font-size: 13px; margin-top: 14px; }
+    .row { display: flex; gap: 20px; align-items: stretch; }
+    .card {
+      flex: 1; min-width: 0;
+      background: var(--surface-default);
+      border-radius: 20px;
+      padding: 20px 20px 22px;
+      box-shadow: 0 1px 2px rgba(24,24,27,0.06);
+    }
+    .name { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+    .sub { font-size: 12px; color: var(--text-secondary); margin-top: 10px; line-height: 1.45; }
+    .paw {
+      width: var(--chat-send-icon-size);
+      height: var(--chat-send-icon-size);
+      background: currentColor;
+      -webkit-mask: url(svg/send-pawprint.svg) center / contain no-repeat;
+      mask: url(svg/send-pawprint.svg) center / contain no-repeat;
+    }
+    .zoom-tile {
+      height: 140px;
+      border-radius: 16px;
+      background: var(--island-bg);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .zoom-tile .send {
+      width: 48px; height: 48px;
+      border-radius: var(--radius-full);
+      background: var(--island-send-bg);
+      color: var(--island-send-icon);
+      border: var(--island-send-border-width) solid var(--island-send-border);
+      box-shadow: var(--island-send-shadow);
+      display: flex; align-items: center; justify-content: center;
+      transform: scale(1.75);
+    }
+    .zoom-tile .send.is-disabled {
+      color: var(--island-send-icon-disabled);
+      box-shadow: var(--island-send-shadow-disabled);
+    }
+    .zoom-tile .send.is-pressed {
+      background: var(--island-send-bg-pressed);
+      box-shadow: var(--island-send-shadow-pressed);
+      transform: scale(calc(1.75 * 0.94));
+    }
+  </style>
+</head>
+<body>
+  <div id="page">
+    <p class="kicker">묘수 · 아이콘</p>
+    <h1>전송 버튼 확정</h1>
+    <p class="lede">흰 원 안 검은 발바닥(<code>send-pawprint.svg</code>). 틸 채움은 쓰지 않습니다. 48px 원, 20px 글리프. 활성·비활성·누름 세 상태입니다.</p>
+
+    <h2>아일랜드 안</h2>
+    <div class="row">
+      <div class="card">
+        <div class="name">비활성 · 입력 없음</div>
+        <nav class="island island-input is-disabled" aria-label="메시지 입력">
+          <div class="composer"><span class="ph">묘수에게 물어보기</span></div>
+          <div class="send" aria-hidden="true"><span class="paw"></span></div>
+        </nav>
+        <p class="sub">흰 바탕, 그림자 없음, 발 <code>neutral.400</code> (#8C8C96).</p>
+      </div>
+      <div class="card">
+        <div class="name">활성 · 입력됨</div>
+        <nav class="island island-input" aria-label="메시지 입력">
+          <div class="composer">삼성전자 전망은?</div>
+          <div class="send" aria-hidden="true"><span class="paw"></span></div>
+        </nav>
+        <p class="sub">흰 바탕, <code>neutral.200</code> 테두리, 약한 그림자, 발 <code>neutral.900</code>.</p>
+      </div>
+      <div class="card">
+        <div class="name">누름</div>
+        <nav class="island island-input" aria-label="메시지 입력">
+          <div class="composer">삼성전자 전망은?</div>
+          <div class="send is-pressed" aria-hidden="true"><span class="paw"></span></div>
+        </nav>
+        <p class="sub">바탕 <code>neutral.100</code>(아일랜드와 같음), 테두리는 유지, 전체 0.94 축소.</p>
+      </div>
+    </div>
+
+    <h2>확대 · 아일랜드 회색 위</h2>
+    <div class="row">
+      <div class="card">
+        <div class="name">비활성</div>
+        <div class="zoom-tile">
+          <div class="send is-disabled" aria-hidden="true"><span class="paw"></span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="name">활성</div>
+        <div class="zoom-tile">
+          <div class="send" aria-hidden="true"><span class="paw"></span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="name">누름</div>
+        <div class="zoom-tile">
+          <div class="send is-pressed" aria-hidden="true"><span class="paw"></span></div>
+        </div>
+      </div>
+    </div>
+    <p class="note">흰 원과 아일랜드(<code>neutral.100</code> #E8E8EA)의 면 대 면 대비는 1.22:1로 낮습니다. <code>neutral.200</code> 테두리만으로는 1.21–1.48:1이라 약하고, 활성 상태의 약한 그림자(0 2px 8px / 10%)가 원을 띄워 줍니다. 왼쪽은 흰 입력 칸과 맞닿기 때문에 테두리·그림자가 없으면 원이 입력 칸에 붙습니다. 누름 바탕은 아일랜드와 같은 #E8E8EA라 테두리를 유지했습니다. 발 대비는 활성 17.72:1, 비활성(400) 3.33:1(비활성 컴포넌트 바닥선). 300은 2.06:1이라 쓰지 않았습니다.</p>
+  </div>
+</body>
+</html>
