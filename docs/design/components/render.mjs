@@ -1,10 +1,14 @@
 import { createServer } from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
-import { extname, join, resolve } from "node:path";
-import { chromium } from "playwright-core";
+import { dirname, extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadPlaywrightCore } from "../load-playwright.mjs";
 
-const ROOT = resolve("/workspace/myosu-wireframes");
-const OUT = join(ROOT, "components");
+const { chromium } = loadPlaywrightCore();
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, "../../..");
+const OUT = HERE;
 const PORT = 8767;
 
 const MIME = {
@@ -19,7 +23,7 @@ const MIME = {
 const server = createServer((req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   let rel = decodeURIComponent(url.pathname);
-  if (rel === "/") rel = "/components/stage1.html";
+  if (rel === "/") rel = "/docs/design/components/stage1.html";
   const file = join(ROOT, rel);
   if (!file.startsWith(ROOT) || !existsSync(file) || statSync(file).isDirectory()) {
     res.writeHead(404); res.end("not found"); return;
@@ -52,7 +56,7 @@ async function waitFonts(page) {
 
 async function shot(name) {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
-  await page.goto(`http://127.0.0.1:${PORT}/components/${name}.html`, { waitUntil: "networkidle" });
+  await page.goto(`http://127.0.0.1:${PORT}/docs/design/components/${name}.html`, { waitUntil: "networkidle" });
   await waitFonts(page);
   const size = await page.evaluate(() => {
     const el = document.getElementById("page");

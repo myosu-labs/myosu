@@ -1,10 +1,14 @@
 import { createServer } from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
-import { extname, join, resolve } from "node:path";
-import { chromium } from "playwright-core";
+import { dirname, extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadPlaywrightCore } from "../load-playwright.mjs";
 
-const ROOT = resolve("/workspace/myosu-wireframes");
-const OUT = join(ROOT, "out");
+const { chromium } = loadPlaywrightCore();
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, "../../..");
+const OUT = HERE;
 const PORT = 8765;
 
 const MIME = {
@@ -19,7 +23,7 @@ const MIME = {
 const server = createServer((req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   let rel = decodeURIComponent(url.pathname);
-  if (rel === "/") rel = "/home.html";
+  if (rel === "/") rel = "/docs/design/wireframes/home.html";
   const file = join(ROOT, rel);
   if (!file.startsWith(ROOT) || !existsSync(file) || statSync(file).isDirectory()) {
     res.writeHead(404);
@@ -56,20 +60,20 @@ async function waitFonts(page) {
 }
 
 const page = await newPage(390, 844);
-await page.goto(`http://127.0.0.1:${PORT}/home.html`, { waitUntil: "networkidle" });
+await page.goto(`http://127.0.0.1:${PORT}/docs/design/wireframes/home.html`, { waitUntil: "networkidle" });
 await waitFonts(page);
 await page.screenshot({ path: join(OUT, "home.png"), type: "png" });
 const homeBox = await page.locator("#screen").boundingBox();
 console.log("home screen box", homeBox);
 
-await page.goto(`http://127.0.0.1:${PORT}/stock-detail.html`, { waitUntil: "networkidle" });
+await page.goto(`http://127.0.0.1:${PORT}/docs/design/wireframes/stock-detail.html`, { waitUntil: "networkidle" });
 await waitFonts(page);
 await page.screenshot({ path: join(OUT, "stock-detail.png"), type: "png" });
 const detailBox = await page.locator("#screen").boundingBox();
 console.log("detail screen box", detailBox);
 
 // Chat: first capture the 844 viewport (island visible) for overview, then the full scroll
-await page.goto(`http://127.0.0.1:${PORT}/chat.html`, { waitUntil: "networkidle" });
+await page.goto(`http://127.0.0.1:${PORT}/docs/design/wireframes/chat.html`, { waitUntil: "networkidle" });
 await waitFonts(page);
 await page.setViewportSize({ width: 390, height: 844 });
 await waitFonts(page);
@@ -90,7 +94,7 @@ await page.close();
 
 // Overview uses the rendered PNGs
 const ov = await newPage(1398, 1060);
-await ov.goto(`http://127.0.0.1:${PORT}/overview.html`, { waitUntil: "networkidle" });
+await ov.goto(`http://127.0.0.1:${PORT}/docs/design/wireframes/overview.html`, { waitUntil: "networkidle" });
 await waitFonts(ov);
 const ovSize = await ov.evaluate(() => ({
   w: document.documentElement.scrollWidth,

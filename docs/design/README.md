@@ -1,21 +1,31 @@
 # 묘수 디자인 산출물
 
-myosu designer가 만든 와이어프레임, 디자인 토큰, 컴포넌트 시트, 고해상도 목업, 아이콘이다. HTML은 이 폴더 안의 CSS와 폰트를 상대 경로로 불러오므로, 저장소에서 그대로 열 수 있다.
-
-앱 코드가 읽는 토큰 원본은 [`design/tokens/`](../../design/tokens/)에 있다.
+myosu designer가 만든 와이어프레임, 디자인 토큰, 컴포넌트 시트, 고해상도 목업, 아이콘이다. HTML은 앱이 읽는 [`design/tokens/theme.css`](../../design/tokens/theme.css)를 상대 경로로 불러온다. Pretendard는 그 파일의 `@font-face`가 [`design/fonts/`](../../design/fonts/)에서 읽으므로, 저장소에서 HTML을 그대로 열면 된다.
 
 ## 폴더
 
 | 경로 | 내용 |
 | --- | --- |
-| [`tokens/`](tokens/) | 토큰 프리뷰와 토큰을 입힌 종목 상세. `theme.css` 사본이 있어 HTML이 바로 열린다. |
+| [`tokens/`](tokens/) | 토큰 프리뷰와 토큰을 입힌 종목 상세 |
 | [`components/`](components/) | 컴포넌트 시트 1–4와 채택한 탭 아일랜드, HTML·CSS 원본 |
 | [`wireframes/`](wireframes/) | 홈, 종목 상세, 채팅의 로파이 와이어프레임 |
 | [`mockups/`](mockups/) | 토큰과 컴포넌트를 입힌 고해상도 시안 |
-| [`icon/`](icon/) | 앱 아이콘, 채팅 아바타, 전송 버튼 |
-| [`fonts/`](fonts/) | Pretendard woff2(Regular, Medium, SemiBold, Bold)와 OFL 라이선스 |
+| [`icon/`](icon/) | 채팅 아바타(검은 고양이 얼굴), 전송 버튼(흰 원 안 검은 발바닥) |
 
 같은 화면의 `*-frame.png`는 기기 프레임을 씌운 캡처다.
+
+## PNG 다시 그리기
+
+`render.mjs`는 `playwright-core`와 Chrome이 필요하다. Chrome 실행 파일은 `/usr/bin/google-chrome`이다. 저장소 루트에서:
+
+```bash
+npx -y -p playwright-core node docs/design/tokens/render.mjs
+npx -y -p playwright-core node docs/design/components/render.mjs
+npx -y -p playwright-core node docs/design/mockups/render.mjs
+npx -y -p playwright-core node docs/design/wireframes/render.mjs
+```
+
+아이콘 PNG는 `npx -y -p playwright-core node docs/design/icon/render-catface.mjs`로 다시 그린다.
 
 ## 결정
 
