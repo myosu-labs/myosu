@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, View } from "react-native";
-import { ApiError, candles, Home, home, removeWatchItem, tags } from "../../src/api";
+import { View } from "react-native";
+import { ApiError, candles, Home, home, tags } from "../../src/api";
 import { useAuth } from "../../src/auth";
 import { direction, marketChange, money, quoteChange } from "../../src/format";
 import { Sparkline } from "../../src/icons";
@@ -11,7 +11,7 @@ import { BrandHeader, Card, ChangeText, Chip, DateLabel, Empty, ErrorText, Phone
 type Extra = { closes: number[]; labels: string[] };
 
 export default function HomeScreen() {
-  const { token, signOut } = useAuth();
+  const { token } = useAuth();
   const [data, setData] = useState<Home | null>(null);
   const [extra, setExtra] = useState<Record<string, Extra>>({});
   const [error, setError] = useState<string | null>(null);
@@ -42,23 +42,8 @@ export default function HomeScreen() {
     }, [load]),
   );
 
-  async function remove(stockId: string) {
-    if (!token || !data) return;
-    await removeWatchItem(token, data.watchlistId, stockId);
-    load();
-  }
-
   return (
-    <Phone dock={<TabIsland current="home" />}>
-      <BrandHeader
-        trailing={
-          <Pressable onPress={signOut} accessibilityLabel="로그아웃">
-            <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
-              로그아웃
-            </T>
-          </Pressable>
-        }
-      />
+    <Phone header={<BrandHeader />} dock={<TabIsland current="home" />}>
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
         <ErrorText message={error} />
         {loading && !data ? (
@@ -124,11 +109,6 @@ export default function HomeScreen() {
                             {money(item.lastClose)}
                           </T>
                           <ChangeText text={quoteChange(item.lastClose, item.changePct)} tone={tone} />
-                          <Pressable onPress={() => void remove(item.stockId)}>
-                            <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
-                              빼기
-                            </T>
-                          </Pressable>
                         </View>
                       </View>
                     </Card>

@@ -1,6 +1,6 @@
 // react-native-svg's class components do not match this app's React 19 JSX types.
 // @ts-nocheck
-import Svg, { Circle, Path, Rect } from "react-native-svg";
+import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { css, px } from "./theme";
 
 type IconProps = { color?: string; size?: number };
@@ -67,6 +67,14 @@ export function IconBack({ color = css["--fab-icon"], size = px("--fab-icon-size
   );
 }
 
+export function IconPlus({ color = css["--icon-default"], size = px("--icon-sm") }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <Path d="M8 3.5v9M3.5 8h9" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 export function IconArrow({ color = css["--island-cta-text"], size = px("--icon-md") }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 18 18" fill="none">
@@ -97,7 +105,13 @@ export function Sparkline({ values, up }: { values: number[]; up: boolean }) {
   );
 }
 
-export function MiniChart({ rows }: { rows: { open: number; high: number; low: number; close: number }[] }) {
+export function MiniChart({
+  rows,
+  window = 20,
+}: {
+  rows: { date: string; open: number; high: number; low: number; close: number }[];
+  window?: number;
+}) {
   const width = 358;
   const height = px("--chart-plot-height");
   if (rows.length === 0) return null;
@@ -106,32 +120,89 @@ export function MiniChart({ rows }: { rows: { open: number; high: number; low: n
   const min = Math.min(...lows);
   const max = Math.max(...highs);
   const span = max - min || 1;
-  const yOf = (value: number) => 12 + (1 - (value - min) / span) * (height - 28);
-  const slot = (width - 48) / rows.length;
-  const bodyWidth = Math.max(4, Math.min(10, slot * 0.62));
-  const ma = movingAverage(rows.map((row) => row.close), 20);
+  const plotTop = 12;
+  const plotBottom = height - 28;
+  const yOf = (value: number) => plotTop + (1 - (value - min) / span) * (plotBottom - plotTop);
+  const slot = (width - 56) / rows.length;
+  const bodyWidth = Math.max(3, Math.min(8, slot * 0.62));
+  const ma = movingAverage(rows.map((row) => row.close), window);
+  const closePath = rows
+    .map((row, index) => `${index === 0 ? "M" : "L"}${(48 + index * slot).toFixed(2)} ${yOf(row.close).toFixed(2)}`)
+    .join(" ");
+  const lastUp = rows[rows.length - 1].close >= rows[0].close;
   const maPath = ma
-    .map((value, index) => (value == null ? null : `${index === 0 ? "M" : "L"}${(48 + index * slot).toFixed(2)} ${yOf(value).toFixed(2)}`))
+    .map((value, index) => (value == null ? null : `${index === 0 || ma[index - 1] == null ? "M" : "L"}${(48 + index * slot).toFixed(2)} ${yOf(value).toFixed(2)}`))
     .filter((part): part is string => part != null)
     .join(" ");
+  const months: { label: string; index: number }[] = [];
+  rows.forEach((row, index) => {
+    const month = Number(row.date.slice(5, 7));
+    const label = `${month}월`;
+    if (!Number.isFinite(month) || months.some((item) => item.label === label)) return;
+    months.push({ label, index });
+  });
   return (
     <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`}>
+      {[0, 0.5, 1].map((step) => {
+        const y = plotTop + step * (plotBottom - plotTop);
+        const label = Math.round(max - span * step).toLocaleString("ko-KR");
+        return (
+          <G key={step}>
+            <Line x1={44} y1={y} x2={width - 8} y2={y} stroke={css["--chart-grid"]} strokeWidth={1} />
+            <SvgText x={2} y={y + 4} fill={css["--chart-axis"]} fontSize={11} fontFamily="Pretendard-Regular">
+              {label}
+            </SvgText>
+          </G>
+        );
+      })}
+      <Path d={closePath} stroke={lastUp ? css["--chart-up-body"] : css["--chart-down-body"]} strokeWidth={1.75} fill="none" />
       <Path d={maPath} stroke={css["--chart-ma20"]} strokeWidth={1.25} fill="none" />
       {rows.map((row, index) => {
         const x = 48 + index * slot;
         const up = row.close >= row.open;
         const color = up ? css["--chart-up-body"] : css["--chart-down-body"];
         const top = yOf(Math.max(row.open, row.close));
-        const body = Math.max(7, Math.abs(yOf(row.open) - yOf(row.close)));
-        return (
-          <ReactFragment key={index} x={x} color={color} high={yOf(row.high)} low={yOf(row.low)} top={top} body={body} bodyWidth={bodyWidth} />
-        );
+        const body = Math.abs(yOf(row.open) - yOf(row.close));
+        const wick = Math.abs(yOf(row.high) - yOf(row.low));
+        if (body < 5 && wick < 8) return null;
+        return <Candle key={index} x={x} color={color} high={yOf(row.high)} low={yOf(row.low)} top={top} body={Math.max(body, 2)} bodyWidth={bodyWidth} />;
       })}
+      {months.map((month) => (
+        <SvgText
+          key={month.label}
+          x={48 + month.index * slot}
+          y={height - 6}
+          fill={css["--chart-axis"]}
+          fontSize={11}
+          fontFamily="Pretendard-Regular"
+          textAnchor="middle"
+        >
+          {month.label}
+        </SvgText>
+      ))}
     </Svg>
   );
 }
 
-function ReactFragment({
+export function StatusGlyphs() {
+  const color = css["--text-primary"];
+  return (
+    <Svg width={72} height={14} viewBox="0 0 68 14">
+      <Rect x="0" y="8" width="3" height="5" rx="0.6" fill={color} />
+      <Rect x="4.5" y="5.5" width="3" height="7.5" rx="0.6" fill={color} />
+      <Rect x="9" y="3" width="3" height="10" rx="0.6" fill={color} />
+      <Rect x="13.5" y="1" width="3" height="12" rx="0.6" fill={color} />
+      <Path d="M24 9.2a6.2 6.2 0 0 1 6.2-3.2 6.2 6.2 0 0 1 6.2 3.2" stroke={color} strokeWidth={1.4} fill="none" strokeLinecap="round" />
+      <Path d="M26.6 10.6a3.8 3.8 0 0 1 3.6-2.2 3.8 3.8 0 0 1 3.6 2.2" stroke={color} strokeWidth={1.4} fill="none" strokeLinecap="round" />
+      <Circle cx="30.2" cy="12.2" r="1.1" fill={color} />
+      <Rect x="42.5" y="2" width="21" height="10" rx="2.2" stroke={color} strokeWidth={1} fill="none" />
+      <Rect x="44.5" y="3.6" width="15" height="6.8" rx="1.2" fill={color} />
+      <Path d="M65 5.2v3.6c.9-.4.9-3.2 0-3.6Z" fill={color} />
+    </Svg>
+  );
+}
+
+function Candle({
   x,
   color,
   high,

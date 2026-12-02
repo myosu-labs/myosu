@@ -4,9 +4,9 @@ import { Pressable, View } from "react-native";
 import { ApiError, Candle, Filing, Flow, Home, Stock, TagDetail, addWatchItem, candles, filings, flows, home, removeWatchItem, stock, tags } from "../../src/api";
 import { useAuth } from "../../src/auth";
 import { direction, investorLabel, money, quoteChange, tradeDateLabel } from "../../src/format";
-import { MiniChart } from "../../src/icons";
+import { IconStar, MiniChart } from "../../src/icons";
 import { css, px } from "../../src/theme";
-import { Card, ChangeText, Chip, Empty, ErrorText, Loading, OrderIsland, Phone, PushHeader, T } from "../../src/ui";
+import { Card, ChangeText, Chip, Empty, ErrorText, IconButton, Loading, OrderIsland, Period, Phone, PushHeader, T } from "../../src/ui";
 
 function param(value: string | string[] | undefined): string {
   if (typeof value === "string") return value;
@@ -28,6 +28,7 @@ export default function StockScreen() {
   const [header, setHeader] = useState<Stock | null>(null);
   const [series, setSeries] = useState<Candle[]>([]);
   const [range, setRange] = useState("3M");
+  const [maWindow, setMaWindow] = useState(20);
   const [tagItems, setTagItems] = useState<TagDetail[]>([]);
   const [openTag, setOpenTag] = useState<string | null>(null);
   const [flowItems, setFlowItems] = useState<Flow[]>([]);
@@ -79,6 +80,24 @@ export default function StockScreen() {
 
   return (
     <Phone
+      header={
+        header ? (
+          <PushHeader
+            title={header.name}
+            sub={header.symbol}
+            onBack={() => router.back()}
+            trailing={
+              <IconButton
+                label="관심"
+                icon={<IconStar color={watched ? css["--text-brand"] : css["--icon-default"]} />}
+                onPress={() => void toggleWatch()}
+              />
+            }
+          />
+        ) : (
+          <PushHeader title="종목" onBack={() => router.back()} />
+        )
+      }
       dock={
         <View style={{ alignItems: "center", gap: px("--space-2") }}>
           {orderNote ? (
@@ -90,22 +109,6 @@ export default function StockScreen() {
         </View>
       }
     >
-      {header ? (
-        <PushHeader
-          title={header.name}
-          sub={header.symbol}
-          onBack={() => router.back()}
-          trailing={
-            <Pressable onPress={() => void toggleWatch()} accessibilityLabel={watched ? "관심 해제" : "관심 추가"}>
-              <T size={px("--font-size-body-sm")} weight={600} color={watched ? css["--text-brand"] : css["--text-tertiary"]}>
-                {watched ? "관심" : "담기"}
-              </T>
-            </Pressable>
-          }
-        />
-      ) : (
-        <PushHeader title="종목" onBack={() => router.back()} />
-      )}
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
         <ErrorText message={error} />
         {loading && !header ? <Loading /> : null}
@@ -130,21 +133,42 @@ export default function StockScreen() {
                 {tagItems.find((tag) => tag.label === openTag)?.explanation}
               </T>
             ) : null}
+            <Pressable onPress={() => router.push("/chat")} style={{ marginTop: px("--space-3") }}>
+              <T size={px("--font-size-body-sm")} weight={500} color={css["--text-brand"]}>
+                이 종목, 묘수에게 물어보기
+              </T>
+            </Pressable>
           </>
         ) : null}
       </View>
       <View style={{ flexDirection: "row", gap: px("--period-gap"), paddingHorizontal: px("--phone-body-pad-x"), paddingVertical: px("--space-3") }}>
         {ranges.map((item) => (
-          <Chip key={item.range} label={item.label} selected={range === item.range} onPress={() => setRange(item.range)} />
+          <Period key={item.range} label={item.label} active={range === item.range} onPress={() => setRange(item.range)} />
+        ))}
+      </View>
+      <View style={{ flexDirection: "row", gap: px("--chip-gap"), paddingHorizontal: px("--phone-body-pad-x"), marginBottom: px("--space-3") }}>
+        {[5, 20, 60, 120].map((window) => (
+          <Chip key={window} label={`MA${window}`} selected={maWindow === window} onPress={() => setMaWindow(window)} />
         ))}
       </View>
       <View style={{ paddingHorizontal: px("--chart-padding-x") }}>
-        <MiniChart rows={series.map((row) => ({ open: Number(row.open), high: Number(row.high), low: Number(row.low), close: Number(row.close) }))} />
+        <MiniChart
+          window={maWindow}
+          rows={series.map((row) => ({
+            date: row.date,
+            open: Number(row.open),
+            high: Number(row.high),
+            low: Number(row.low),
+            close: Number(row.close),
+          }))}
+        />
         <T size={px("--font-size-body-sm")} weight={500} color={css["--chart-ma20"]} style={{ marginTop: px("--space-2") }}>
-          MA20
+          {`MA${maWindow}`}
         </T>
       </View>
-      <View style={{ height: px("--section-divider-height"), backgroundColor: css["--section-divider"], marginVertical: px("--section-gap-around") }} />
+      {header ? <View style={{ height: px("--section-divider-height"), backgroundColor: css["--section-divider"], marginVertical: px("--section-gap-around") }} /> : null}
+      {header ? (
+        <>
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: px("--space-4") }}>
           <T size={px("--section-title-size")} weight={700}>
@@ -199,6 +223,8 @@ export default function StockScreen() {
           </Card>
         ))}
       </View>
+        </>
+      ) : null}
     </Phone>
   );
 }

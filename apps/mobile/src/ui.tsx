@@ -1,11 +1,29 @@
 import { router } from "expo-router";
 import { ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { direction } from "./format";
-import { IconArrow, IconBack, IconBell, IconChat, IconExplore, IconHome, IconSearch, IconStar } from "./icons";
+import { IconArrow, IconBack, IconBell, IconChat, IconExplore, IconHome, IconSearch, IconStar, StatusGlyphs } from "./icons";
 import { css, fontFamily, px } from "./theme";
 
 type Weight = 400 | 500 | 600 | 700;
+
+const lineHeightFor: Record<number, number> = {
+  32: px("--line-height-display-lg"),
+  28: px("--line-height-display-md"),
+  24: px("--line-height-display-sm"),
+  20: px("--line-height-title-lg"),
+  17: px("--line-height-title-md"),
+  16: px("--line-height-body-lg"),
+  15: px("--line-height-title-sm"),
+  14: px("--line-height-body-md"),
+  13: px("--line-height-body-sm"),
+};
+
+function trackingFor(size: number): number {
+  if (size >= 32) return -0.04;
+  if (size === 16 || size <= 14) return -0.02;
+  return -0.03;
+}
 
 export function T({
   children,
@@ -25,9 +43,11 @@ export function T({
       style={[
         {
           fontFamily: fontFamily(weight),
+          fontWeight: "normal",
           fontSize: size,
+          lineHeight: lineHeightFor[size] ?? Math.round(size * 1.4),
+          letterSpacing: size * trackingFor(size),
           color,
-          letterSpacing: size >= 20 ? -0.6 : -0.28,
         },
         style,
       ]}
@@ -37,14 +57,26 @@ export function T({
   );
 }
 
-export function Phone({ children, dock }: { children: ReactNode; dock?: ReactNode }) {
+export function Phone({ header, children, dock }: { header?: ReactNode; children: ReactNode; dock?: ReactNode }) {
   return (
     <View style={styles.stage}>
       <View style={styles.phone}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={styles.status}>
+          <T size={px("--font-size-title-sm")} weight={600}>
+            14:10
+          </T>
+          <StatusGlyphs />
+        </View>
+        {header}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
-        {dock ? <View style={styles.dock}>{dock}</View> : null}
+        {dock ? (
+          <View style={styles.dock}>
+            {dock}
+            <View style={styles.indicator} />
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -133,6 +165,32 @@ export function Card({ children, onPress }: { children: ReactNode; onPress?: () 
   return <Pressable onPress={onPress}>{body}</Pressable>;
 }
 
+export function Period({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.period, active ? styles.periodActive : null]}>
+      <T size={px("--font-size-body-sm")} weight={active ? 600 : 500} color={active ? css["--period-text-active"] : css["--period-text"]}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+export function ComposerIsland() {
+  const control = px("--island-height") - px("--island-padding") * 2;
+  return (
+    <View style={styles.composer}>
+      <View style={[styles.composerField, { height: control }]}>
+        <T size={px("--font-size-body-md")} weight={400} color={css["--island-placeholder"]}>
+          묘수에게 물어보기
+        </T>
+      </View>
+      <View style={[styles.send, { width: control, height: control }]}>
+        <Image source={require("../assets/icon/avatar-catface-24.png")} style={{ width: px("--chat-send-icon-size"), height: px("--chat-send-icon-size") }} />
+      </View>
+    </View>
+  );
+}
+
 export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress?: () => void }) {
   return (
     <Pressable
@@ -179,9 +237,13 @@ export function Field({
   );
 }
 
-export function Button({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+export function Button({ label, onPress, disabled, block = true }: { label: string; onPress: () => void; disabled?: boolean; block?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.button, disabled ? { backgroundColor: css["--btn-primary-bg-disabled"] } : null]}>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={[styles.button, block ? { alignSelf: "stretch" } : { alignSelf: "flex-start", paddingHorizontal: px("--btn-padding-x-lg") }, disabled ? { backgroundColor: css["--btn-primary-bg-disabled"] } : null]}
+    >
       <T size={px("--btn-font-lg")} weight={600} color={disabled ? css["--btn-primary-text-disabled"] : css["--btn-primary-text"]}>
         {label}
       </T>
@@ -313,6 +375,14 @@ const styles = StyleSheet.create({
     paddingBottom: px("--island-bottom"),
     paddingTop: px("--space-1"),
     backgroundColor: css["--bg-default"],
+    alignItems: "center",
+  },
+  indicator: {
+    width: px("--home-indicator-width"),
+    height: px("--home-indicator-height"),
+    borderRadius: px("--home-indicator-radius"),
+    backgroundColor: css["--home-indicator"],
+    marginTop: px("--home-indicator-gap"),
   },
   header: {
     height: px("--phone-header-height"),
@@ -330,6 +400,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  status: {
+    height: px("--phone-status-height"),
+    paddingTop: px("--phone-status-pad-top"),
+    paddingHorizontal: px("--phone-status-pad-x"),
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+  },
   fab: {
     width: px("--fab-size"),
     height: px("--fab-size"),
@@ -337,6 +415,7 @@ const styles = StyleSheet.create({
     backgroundColor: css["--fab-bg"],
     borderWidth: 1,
     borderColor: css["--fab-border"],
+    boxShadow: css["--fab-shadow"],
     alignItems: "center",
     justifyContent: "center",
   },
@@ -346,6 +425,42 @@ const styles = StyleSheet.create({
     borderRadius: px("--card-radius"),
     borderWidth: 1,
     borderColor: css["--card-border"],
+  },
+  period: {
+    height: px("--period-height"),
+    paddingHorizontal: px("--period-padding-x"),
+    borderRadius: px("--period-radius"),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  periodActive: { backgroundColor: css["--period-bg-active"] },
+  composer: {
+    width: "100%",
+    minHeight: px("--island-height"),
+    backgroundColor: css["--island-bg"],
+    borderRadius: px("--radius-island"),
+    boxShadow: css["--island-shadow"],
+    borderWidth: 1,
+    borderColor: css["--island-border"],
+    flexDirection: "row",
+    alignItems: "center",
+    gap: px("--island-gap"),
+    padding: px("--island-padding"),
+  },
+  composerField: {
+    flex: 1,
+    borderRadius: px("--radius-full"),
+    backgroundColor: css["--island-input"],
+    justifyContent: "center",
+    paddingHorizontal: px("--space-4"),
+  },
+  send: {
+    borderRadius: px("--radius-full"),
+    backgroundColor: css["--island-send-bg-disabled"],
+    borderWidth: 1,
+    borderColor: css["--island-send-border"],
+    alignItems: "center",
+    justifyContent: "center",
   },
   chip: {
     backgroundColor: css["--chip-bg"],
@@ -360,8 +475,11 @@ const styles = StyleSheet.create({
     borderRadius: px("--field-radius"),
     paddingHorizontal: px("--field-padding-x"),
     fontSize: px("--field-font-size"),
+    lineHeight: px("--field-line-height"),
+    letterSpacing: px("--field-font-size") * -0.02,
     color: css["--field-text"],
     fontFamily: fontFamily(400),
+    fontWeight: "normal",
     backgroundColor: css["--field-bg"],
   },
   button: {
@@ -385,6 +503,7 @@ const styles = StyleSheet.create({
     borderRadius: px("--radius-island"),
     borderWidth: 1,
     borderColor: css["--island-border"],
+    boxShadow: css["--island-shadow"],
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: px("--space-2"),
@@ -402,6 +521,7 @@ const styles = StyleSheet.create({
     backgroundColor: css["--island-bg"],
     borderWidth: 1,
     borderColor: css["--island-border"],
+    boxShadow: css["--island-shadow"],
     flexDirection: "row",
     alignItems: "center",
     gap: px("--space-3"),

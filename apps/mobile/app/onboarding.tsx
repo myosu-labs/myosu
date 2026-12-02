@@ -40,8 +40,7 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <Phone>
-      <BrandHeader trailing={<View style={{ width: px("--icon-btn-size") }} />} />
+    <Phone header={<BrandHeader trailing={<View style={{ width: px("--icon-btn-size") }} />} />}>
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
         <T size={px("--section-title-size")} weight={700} style={{ marginBottom: px("--space-2") }}>
           관심 테마

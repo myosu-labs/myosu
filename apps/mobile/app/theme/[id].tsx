@@ -32,8 +32,7 @@ export default function ThemeScreen() {
   }, [token, id]);
 
   return (
-    <Phone>
-      <PushHeader title={name} onBack={() => router.back()} />
+    <Phone header={<PushHeader title={name} onBack={() => router.back()} />}>
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
         <ErrorText message={error} />
         {loading ? <Loading /> : null}

@@ -1,9 +1,9 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { ApiError, Member, RotationPoint, ThemeCard, rotation, sectorMembers, themeMembers, themes } from "../../src/api";
+import { ApiError, Member, RotationPoint, ThemeCard, candles, rotation, sectorMembers, tags, themeMembers, themes } from "../../src/api";
 import { useAuth } from "../../src/auth";
-import { quadrantLabel } from "../../src/format";
+import { direction, money, percentLabel, quadrantLabel } from "../../src/format";
 import { css, px } from "../../src/theme";
 import { Card, Chip, Empty, ErrorText, IconButton, IconSearch, Loading, Phone, SectionRow, Segment, T, TabIsland } from "../../src/ui";
 
@@ -17,6 +17,7 @@ export default function ExploreScreen() {
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
   const [selectedSector, setSelectedSector] = useState<string | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
+  const [quotes, setQuotes] = useState<Record<string, { close: string | null; pct: string | null; label: string | null }>>({});
   const [membersReady, setMembersReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -59,12 +60,37 @@ export default function ExploreScreen() {
     }, [token, segment, selectedTheme, selectedSector]),
   );
 
+  useEffect(() => {
+    if (!token || members.length === 0) return;
+    let cancelled = false;
+    Promise.all(
+      members.slice(0, 8).map(async (member) => {
+        try {
+          const [series, tagList] = await Promise.all([candles(token, member.stockId, "5D"), tags(token, member.stockId)]);
+          const rows = series.rows;
+          const last = rows[rows.length - 1];
+          const prev = rows[rows.length - 2];
+          const pct = last && prev && Number(prev.close) !== 0 ? String((Number(last.close) - Number(prev.close)) / Number(prev.close)) : null;
+          return [member.stockId, { close: last?.close ?? null, pct, label: tagList[0]?.label ?? null }] as const;
+        } catch {
+          return [member.stockId, { close: null, pct: null, label: null }] as const;
+        }
+      }),
+    ).then((pairs) => {
+      if (!cancelled) setQuotes(Object.fromEntries(pairs));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, members]);
+
   const selectedName =
     segment === "theme" ? themeItems.find((item) => item.id === selectedTheme)?.name : points.find((point) => point.sectorId === selectedSector)?.name;
 
   return (
-    <Phone dock={<TabIsland current="explore" />}>
-      <View style={headerStyle}>
+    <Phone
+      header={
+        <View style={headerStyle}>
         <Segment
           value={segment}
           onChange={(id) => setSegment(id === "asset" || id === "theme" || id === "sector" ? id : "theme")}
@@ -75,7 +101,10 @@ export default function ExploreScreen() {
           ]}
         />
         <IconButton label="검색" icon={<IconSearch />} onPress={() => router.push("/search")} />
-      </View>
+        </View>
+      }
+      dock={<TabIsland current="explore" />}
+    >
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
         <ErrorText message={error} />
         {loading ? <Loading /> : null}
@@ -108,7 +137,11 @@ export default function ExploreScreen() {
             <SectionRow title={selectedName ? `${selectedName} · 관련 종목` : "관련 종목"} side="오늘" />
             {membersReady && members.length === 0 ? <Empty title="소속 종목이 없습니다" body="이 묶음에 지금 유효한 종목이 없어요." /> : null}
             <Card>
-              {members.map((member, index) => (
+              {members.map((member, index) => {
+                const quote = quotes[member.stockId];
+                const tone = direction(quote?.pct ?? null);
+                const priceColor = tone === "down" ? css["--price-down"] : tone === "up" ? css["--price-up"] : css["--text-primary"];
+                return (
                 <Pressable
                   key={member.stockId}
                   onPress={() => router.push(`/stock/${member.stockId}`)}
@@ -121,18 +154,37 @@ export default function ExploreScreen() {
                     flexDirection: "row",
                     alignItems: "center",
                     justifyContent: "space-between",
+                    gap: px("--list-row-gap"),
                   }}
                 >
-                  <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-                    <T size={px("--font-size-title-sm")} weight={600}>
-                      {member.name}
-                    </T>
-                    <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]} style={{ marginLeft: px("--space-1") }}>
-                      {member.symbol}
-                    </T>
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: "row", alignItems: "baseline" }}>
+                      <T size={px("--font-size-title-sm")} weight={600}>
+                        {member.name}
+                      </T>
+                      <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]} style={{ marginLeft: px("--space-1") }}>
+                        {member.symbol}
+                      </T>
+                    </View>
+                    {quote?.label ? (
+                      <View style={{ marginTop: px("--space-2"), alignSelf: "flex-start" }}>
+                        <Chip label={quote.label} />
+                      </View>
+                    ) : null}
                   </View>
+                  {quote?.close ? (
+                    <View style={{ alignItems: "flex-end" }}>
+                      <T size={px("--font-size-title-sm")} weight={600} color={priceColor}>
+                        {money(quote.close)}
+                      </T>
+                      <T size={px("--font-size-body-sm")} weight={600} color={priceColor}>
+                        {percentLabel(quote.pct)}
+                      </T>
+                    </View>
+                  ) : null}
                 </Pressable>
-              ))}
+                );
+              })}
             </Card>
           </>
         ) : null}

@@ -31,8 +31,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <Phone>
-      <BrandHeader trailing={<View style={{ width: px("--icon-btn-size") }} />} />
+    <Phone header={<BrandHeader trailing={<View style={{ width: px("--icon-btn-size") }} />} />}>
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
         <T size={px("--font-size-display-sm")} weight={700} style={{ marginBottom: px("--space-2") }}>
           {mode === "signup" ? "시작하기" : "다시 만나서 반가워요"}

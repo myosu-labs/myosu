@@ -23,7 +23,10 @@ class MockMarketSeeder(
     @Transactional
     fun seedIfEmpty() {
         val count = jdbc.queryForObject("select count(*) from stocks", emptyMap<String, Any>(), Int::class.java) ?: 0
-        if (count > 0) return
+        if (count > 0) {
+            insertDemoUserIfMissing()
+            return
+        }
         val days = businessDays(LocalDate.of(2026, 9, 1), LAST)
         check(days.last() == LAST)
         val previous = days[days.lastIndex - 1]
@@ -41,6 +44,17 @@ class MockMarketSeeder(
         insertSectorMetrics()
         insertMacro(days.takeLast(10))
         insertFx(days.takeLast(10))
+        insertDemoUserIfMissing()
+    }
+
+    private fun insertDemoUserIfMissing() {
+        val existing =
+            jdbc.queryForObject(
+                "select count(*) from users where email = 'demo@myosu.local'",
+                emptyMap<String, Any>(),
+                Int::class.java,
+            ) ?: 0
+        if (existing > 0) return
         insertDemoUser()
     }
 
