@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/myosu_test
+    username: myosu
+    password: myosu
+
+myosu:
+  auth:
+    jwt-secret: test-only-jwt-secret-must-be-32bytes
+    log-reset-token: false
+    capture-reset-token: true
+  seed:
+    enabled: true

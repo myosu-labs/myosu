@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.myosu.invalid/components/PriceChart.schema.json",
+  "title": "PriceChart",
+  "description": "캔들 또는 라인 차트 스펙. 시세 숫자는 넣지 않는다. 앱이 stockId로 캔들을 조회한다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "version", "props"],
+  "properties": {
+    "type": {
+      "const": "PriceChart"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "description": "스키마 버전. 앱이 이 값을 모르면 카드를 그리지 않고 본문만 보여 준다."
+    },
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stockId"],
+      "properties": {
+        "stockId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "stocks.id. 티커와 시장은 종목 API가 준다."
+        },
+        "range": {
+          "type": "string",
+          "enum": ["1D", "5D", "1M", "3M", "6M", "1Y", "5Y"],
+          "description": "조회 구간. 예는 3M이다."
+        },
+        "interval": {
+          "type": "string",
+          "enum": ["1m", "5m", "15m", "1d", "1w"],
+          "description": "1d와 1w는 메인 API의 일봉이다. 분봉은 실시간 시세 서비스다. TODO: 그 계약은 이 저장소 초안에 없다."
+        },
+        "chartType": {
+          "type": "string",
+          "enum": ["candle", "line"],
+          "default": "candle"
+        },
+        "overlays": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["MA20", "MA60"]
+          },
+          "description": "이동평균 겹침. daily_indicators의 ma_20, ma_60과 같다. MA5와 MA120은 그 컬럼이 생기기 전에는 없다."
+        }
+      }
+    }
+  }
+}

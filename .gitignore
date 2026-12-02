@@ -33,6 +33,9 @@ coverage/
 .env.*
 !.env.example
 
+# Expo
+.expo/
+
 # Logs and OS
 *.log
 .DS_Store

@@ -162,6 +162,38 @@ flowchart TD
 
 디자인 방향은 미정이며, 세부 시각 스타일은 추후 결정한다. 레퍼런스는 토스증권(겉: 깔끔한 타이포, 카드형 홈, 여백, 한 화면 한 행동)과 한국투자증권(안: 차트 설정, 투자자별 매매동향, 재무제표, 주문 화면의 정보 밀도)이다. 방향은 겉은 토스처럼 쉽게, 안쪽은 한투 수준의 깊은 데이터다. 가격 색은 국내 관례를 따른다. 상승은 붉은 계열이고, 하락은 푸른 계열이다. 시각 산출물 색인은 [`docs/design/README.md`](docs/design/README.md)에 있고, 앱이 읽는 디자인 토큰은 [`design/tokens/`](design/tokens/)에 있다.
 
+## 로컬 실행
+
+1차 MVP는 메인 API와 최소 앱이다. 범위와 아직 정하지 않은 값은 [docs/decisions/mvp1-implementation.md](docs/decisions/mvp1-implementation.md)에 있다.
+
+```bash
+cp .env.example .env
+docker compose up -d
+set -a && source .env && set +a
+./gradlew :server:bootRun
+```
+
+API는 `http://localhost:8080`이다. 로컬 프로필은 모의 시세를 넣고, 비밀번호 재설정 토큰을 로그에만 남긴다. 메일은 보내지 않는다.
+
+앱은 다른 터미널에서 실행한다.
+
+```bash
+cd apps/mobile
+npm install
+npm run web
+```
+
+테스트와 린트:
+
+```bash
+./gradlew :server:test :server:ktlintCheck
+npx --yes @redocly/cli@1.34.5 lint packages/schemas/openapi.yaml
+npm install --no-save --no-package-lock ajv@8.17.1 ajv-formats@3.0.1
+node scripts/check-schemas.mjs
+```
+
+`apps/mobile`에서는 `npm run lint`로 TypeScript를 확인한다.
+
 ## 상태
 
-기획 단계.
+1차 MVP 구현 중. 대화, 가설, 모의 주문, 구독, 실시간 시세, 배치는 아직 없다.
