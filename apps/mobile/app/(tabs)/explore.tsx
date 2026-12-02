@@ -5,7 +5,7 @@ import { ApiError, Member, RotationPoint, ThemeCard, candles, rotation, sectorMe
 import { useAuth } from "../../src/auth";
 import { direction, money, percentLabel, quadrantLabel } from "../../src/format";
 import { css, px } from "../../src/theme";
-import { Card, Chip, Empty, ErrorText, IconButton, IconSearch, Loading, Phone, SectionRow, Segment, T, TabIsland } from "../../src/ui";
+import { Card, Chip, Empty, ErrorText, IconButton, IconSearch, Loading, Phone, SectionRow, Segment, T } from "../../src/ui";
 
 type SegmentId = "asset" | "theme" | "sector";
 
@@ -103,7 +103,6 @@ export default function ExploreScreen() {
         <IconButton label="검색" icon={<IconSearch />} onPress={() => router.push("/search")} />
         </View>
       }
-      dock={<TabIsland current="explore" />}
     >
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
         <ErrorText message={error} />

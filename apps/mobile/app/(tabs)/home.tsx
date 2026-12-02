@@ -6,7 +6,7 @@ import { useAuth } from "../../src/auth";
 import { direction, marketChange, money, quoteChange } from "../../src/format";
 import { Sparkline } from "../../src/icons";
 import { css, px } from "../../src/theme";
-import { BrandHeader, Card, ChangeText, Chip, DateLabel, Empty, ErrorText, Phone, SectionRow, SectionTitle, Skeleton, T, TabIsland } from "../../src/ui";
+import { BrandHeader, Card, ChangeText, Chip, DateLabel, Empty, ErrorText, Phone, SectionRow, SectionTitle, Skeleton, T } from "../../src/ui";
 
 type Extra = { closes: number[]; labels: string[] };
 
@@ -43,7 +43,7 @@ export default function HomeScreen() {
   );
 
   return (
-    <Phone header={<BrandHeader />} dock={<TabIsland current="home" />}>
+    <Phone header={<BrandHeader />}>
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
         <ErrorText message={error} />
         {loading && !data ? (

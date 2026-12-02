@@ -1,6 +1,7 @@
 import { router } from "expo-router";
-import { ReactNode } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { direction } from "./format";
 import { IconArrow, IconBack, IconBell, IconChat, IconExplore, IconHome, IconSearch, IconStar, StatusGlyphs } from "./icons";
 import { css, fontFamily, px } from "./theme";
@@ -297,20 +298,147 @@ export function toneOf(raw: string | null): "up" | "down" | "flat" {
   return direction(raw);
 }
 
-export function TabIsland({ current }: { current: "home" | "explore" | "chat" | "hypothesis" }) {
-  const tabs = [
-    { id: "home" as const, label: "홈", href: "/home", icon: IconHome },
-    { id: "explore" as const, label: "탐색", href: "/explore", icon: IconExplore },
-    { id: "chat" as const, label: "묘수", href: "/chat", icon: IconChat },
-    { id: "hypothesis" as const, label: "내 가설", href: "/hypothesis", icon: IconStar },
-  ];
+const tabs = [
+  { id: "home", label: "홈", href: "/home", icon: IconHome },
+  { id: "explore", label: "탐색", href: "/explore", icon: IconExplore },
+  { id: "chat", label: "묘수", href: "/chat", icon: IconChat },
+  { id: "hypothesis", label: "내 가설", href: "/hypothesis", icon: IconStar },
+] as const;
+
+export type TabId = (typeof tabs)[number]["id"];
+
+const pillSpring = { damping: 18, stiffness: 230, mass: 0.72 };
+
+type TabFrame = { x: number; y: number; width: number; height: number };
+
+function nearly(a: TabFrame, b: TabFrame): boolean {
+  return Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5;
+}
+
+export function tabFromPath(path: string): TabId {
+  const parts = path.split("?")[0].split("/").filter(Boolean);
+  for (const part of parts) {
+    if (part === "home" || part === "explore" || part === "chat" || part === "hypothesis") return part;
+  }
+  return "home";
+}
+
+export function usePrefersReducedMotion(): boolean {
+  const initial = useReducedMotion();
+  const [reduced, setReduced] = useState(initial);
+
+  useEffect(() => {
+    if (Platform.OS === "web" && typeof window !== "undefined" && typeof window.matchMedia === "function") {
+      const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const apply = () => setReduced(media.matches);
+      apply();
+      media.addEventListener("change", apply);
+      return () => media.removeEventListener("change", apply);
+    }
+    let active = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((value) => {
+      if (active) setReduced(value);
+    });
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduced);
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  return reduced;
+}
+
+export function TabIsland({ current }: { current: TabId }) {
+  const reduced = usePrefersReducedMotion();
+  const frames = useRef<Partial<Record<TabId, TabFrame>>>({});
+  const placed = useRef<{ id: TabId; frame: TabFrame } | null>(null);
+  const [layoutVersion, setLayoutVersion] = useState(0);
+  const progress = useSharedValue(1);
+  const fromX = useSharedValue(0);
+  const fromY = useSharedValue(0);
+  const fromW = useSharedValue(0);
+  const fromH = useSharedValue(0);
+  const toX = useSharedValue(0);
+  const toY = useSharedValue(0);
+  const toW = useSharedValue(0);
+  const toH = useSharedValue(0);
+
+  const pillStyle = useAnimatedStyle(() => {
+    const t = progress.value;
+    const x = fromX.value + (toX.value - fromX.value) * t;
+    const y = fromY.value + (toY.value - fromY.value) * t;
+    const width = fromW.value + (toW.value - fromW.value) * t;
+    const height = fromH.value + (toH.value - fromH.value) * t;
+    const travel = Math.min(Math.max(t, 0), 1);
+    const distance = Math.abs(toX.value - fromX.value);
+    const stretch = Math.sin(travel * Math.PI) * Math.min(distance * 0.35, 48);
+    return {
+      opacity: width > 0 ? 1 : 0,
+      width: Math.max(0, width + stretch),
+      height,
+      transform: [{ translateX: x - stretch / 2 }, { translateY: y }],
+    };
+  });
+
+  useEffect(() => {
+    const frame = frames.current[current];
+    if (!frame) return;
+    const previous = placed.current;
+    if (previous && previous.id === current && nearly(previous.frame, frame)) return;
+    placed.current = { id: current, frame };
+    const animate = previous != null && previous.id !== current && !reduced;
+    if (!animate) {
+      cancelAnimation(progress);
+      fromX.value = frame.x;
+      fromY.value = frame.y;
+      fromW.value = frame.width;
+      fromH.value = frame.height;
+      toX.value = frame.x;
+      toY.value = frame.y;
+      toW.value = frame.width;
+      toH.value = frame.height;
+      progress.value = 1;
+      return;
+    }
+    const t = progress.value;
+    fromX.value = fromX.value + (toX.value - fromX.value) * t;
+    fromY.value = fromY.value + (toY.value - fromY.value) * t;
+    fromW.value = fromW.value + (toW.value - fromW.value) * t;
+    fromH.value = fromH.value + (toH.value - fromH.value) * t;
+    toX.value = frame.x;
+    toY.value = frame.y;
+    toW.value = frame.width;
+    toH.value = frame.height;
+    cancelAnimation(progress);
+    progress.value = 0;
+    progress.value = withSpring(1, pillSpring);
+  }, [current, fromH, fromW, fromX, fromY, layoutVersion, progress, reduced, toH, toW, toX, toY]);
+
   return (
-    <View style={styles.island}>
+    <View accessibilityLabel="하단 탐색" accessibilityRole="tablist" style={styles.island}>
+      <Animated.View pointerEvents="none" style={[styles.pill, pillStyle]} />
       {tabs.map((tab) => {
         const active = tab.id === current;
         const color = active ? css["--island-text"] : css["--island-text-muted"];
         return (
-          <Pressable key={tab.id} onPress={() => router.push(tab.href)} style={[styles.tab, active ? styles.tabActive : null]}>
+          <Pressable
+            key={tab.id}
+            accessibilityLabel={tab.label}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            aria-selected={active}
+            onLayout={(event) => {
+              const { x, y, width, height } = event.nativeEvent.layout;
+              const next = { x, y, width, height };
+              const prev = frames.current[tab.id];
+              if (prev && nearly(prev, next)) return;
+              frames.current[tab.id] = next;
+              setLayoutVersion((version) => version + 1);
+            }}
+            onPress={() => router.push(tab.href)}
+            style={styles.tab}
+          >
             <tab.icon color={color} />
             <T size={px("--font-size-body-sm")} weight={active ? 600 : 500} color={color}>
               {tab.label}
@@ -319,6 +447,39 @@ export function TabIsland({ current }: { current: "home" | "explore" | "chat" | 
         );
       })}
     </View>
+  );
+}
+
+export function TabDock({ current }: { current: TabId }) {
+  const reduced = usePrefersReducedMotion();
+  const shown = current !== "chat";
+  const opacity = useSharedValue(shown ? 1 : 0);
+
+  useEffect(() => {
+    if (reduced) {
+      cancelAnimation(opacity);
+      opacity.value = shown ? 1 : 0;
+      return;
+    }
+    opacity.value = withTiming(shown ? 1 : 0, { duration: 240, easing: Easing.out(Easing.cubic) });
+  }, [opacity, reduced, shown]);
+
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
+
+  return (
+    <Animated.View
+      pointerEvents="box-none"
+      style={[StyleSheet.absoluteFill, styles.dockHost, fade]}
+      accessibilityElementsHidden={!shown}
+      importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
+    >
+      <View pointerEvents="box-none" style={styles.dockPhone}>
+        <View pointerEvents={shown ? "box-none" : "none"} style={styles.dock}>
+          <TabIsland current={current} />
+          <View style={styles.indicator} />
+        </View>
+      </View>
+    </Animated.View>
   );
 }
 
@@ -366,6 +527,8 @@ const styles = StyleSheet.create({
   stage: { flex: 1, backgroundColor: css["--bg-subtle"], alignItems: "center" },
   phone: { flex: 1, width: "100%", maxWidth: px("--phone-width"), backgroundColor: css["--bg-default"] },
   scroll: { paddingBottom: px("--phone-dock-space") + px("--space-8") },
+  dockHost: { alignItems: "center" },
+  dockPhone: { flex: 1, width: "100%", maxWidth: px("--phone-width") },
   dock: {
     position: "absolute",
     left: 0,
@@ -375,9 +538,10 @@ const styles = StyleSheet.create({
     paddingBottom: px("--island-bottom"),
     paddingTop: px("--space-1"),
     backgroundColor: css["--bg-default"],
-    alignItems: "center",
+    alignItems: "stretch",
   },
   indicator: {
+    alignSelf: "center",
     width: px("--home-indicator-width"),
     height: px("--home-indicator-height"),
     borderRadius: px("--home-indicator-radius"),
@@ -498,6 +662,9 @@ const styles = StyleSheet.create({
   empty: { paddingVertical: px("--empty-padding-y"), gap: px("--empty-gap") },
   skeleton: { backgroundColor: css["--skeleton-bg"], borderRadius: px("--skeleton-radius"), marginBottom: px("--space-3") },
   island: {
+    alignSelf: "stretch",
+    width: "100%",
+    position: "relative",
     minHeight: px("--island-height"),
     backgroundColor: css["--island-bg"],
     borderRadius: px("--radius-island"),
@@ -510,8 +677,14 @@ const styles = StyleSheet.create({
     paddingBottom: px("--space-2"),
     paddingTop: px("--space-1"),
   },
-  tab: { flex: 1, alignItems: "center", gap: px("--space-1"), paddingVertical: px("--space-1"), borderRadius: px("--radius-lg") },
-  tabActive: { backgroundColor: css["--island-tab-active-bg"] },
+  pill: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    borderRadius: px("--radius-lg"),
+    backgroundColor: css["--island-tab-active-bg"],
+  },
+  tab: { flex: 1, zIndex: 1, alignItems: "center", gap: px("--space-1"), paddingVertical: px("--space-1"), borderRadius: px("--radius-lg") },
   orderIsland: {
     alignSelf: "center",
     height: px("--island-height"),

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { IconPlus } from "../../src/icons";
 import { css, px } from "../../src/theme";
-import { Button, IconButton, Phone, Segment, T, TabIsland } from "../../src/ui";
+import { Button, IconButton, Phone, Segment, T } from "../../src/ui";
 
 export default function HypothesisScreen() {
   const [filter, setFilter] = useState("all");
@@ -24,7 +24,6 @@ export default function HypothesisScreen() {
           <IconButton label="가설 기록" icon={<IconPlus />} onPress={() => setNote("가설 기록은 로드맵 3단계예요. 지금은 저장하지 않습니다.")} />
         </View>
       }
-      dock={<TabIsland current="hypothesis" />}
     >
       <View style={{ paddingHorizontal: px("--phone-body-pad-x"), paddingTop: px("--space-10"), alignItems: "flex-start" }}>
         <T size={px("--font-size-title-md")} weight={600}>
