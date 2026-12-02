@@ -1,9 +1,10 @@
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../src/auth";
 import { css } from "../src/theme";
+import { MorphDock, dockMode, tabFromPath } from "../src/ui";
 
 export default function RootLayout() {
   const [ready] = useFonts({
@@ -16,15 +17,26 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: css["--bg-default"] } }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="login" />
-          <Stack.Screen name="onboarding" />
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="stock/[id]" />
-          <Stack.Screen name="search" />
-        </Stack>
+        <AppShell />
       </AuthProvider>
     </SafeAreaProvider>
+  );
+}
+
+function AppShell() {
+  const path = usePathname();
+  const mode = dockMode(path);
+  return (
+    <View style={{ flex: 1 }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: css["--bg-default"] } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="login" />
+        <Stack.Screen name="onboarding" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="stock/[id]" />
+        <Stack.Screen name="search" />
+      </Stack>
+      {mode === "hidden" ? null : <MorphDock mode={mode} tab={tabFromPath(path)} />}
+    </View>
   );
 }

@@ -1,12 +1,11 @@
-import { Tabs, usePathname } from "expo-router";
+import { Tabs } from "expo-router";
 import { useMemo } from "react";
 import { Animated, Easing, View } from "react-native";
 import { css } from "../../src/theme";
-import { TabDock, tabFromPath, usePrefersReducedMotion } from "../../src/ui";
+import { usePrefersReducedMotion } from "../../src/ui";
 
 export default function TabLayout() {
   const reduced = usePrefersReducedMotion();
-  const current = tabFromPath(usePathname());
   const screenOptions = useMemo(
     () => ({
       headerShown: false,
@@ -48,7 +47,6 @@ export default function TabLayout() {
         <Tabs.Screen name="chat" options={{ title: "묘수" }} />
         <Tabs.Screen name="hypothesis" options={{ title: "내 가설" }} />
       </Tabs>
-      <TabDock current={current} />
     </View>
   );
 }

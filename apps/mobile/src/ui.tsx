@@ -176,10 +176,10 @@ export function Period({ label, active, onPress }: { label: string; active?: boo
   );
 }
 
-export function ComposerIsland() {
-  const control = px("--island-height") - px("--island-padding") * 2;
+export function ComposerIsland({ bare = false }: { bare?: boolean }) {
+  const control = px("--island-height") - (bare ? 2 : 0) - px("--island-padding") * 2;
   return (
-    <View style={styles.composer}>
+    <View accessibilityLabel={bare ? "묘수에게 물어보기" : undefined} style={bare ? styles.composerBare : styles.composer}>
       <View style={[styles.composerField, { height: control }]}>
         <T size={px("--font-size-body-md")} weight={400} color={css["--island-placeholder"]}>
           묘수에게 물어보기
@@ -307,7 +307,19 @@ const tabs = [
 
 export type TabId = (typeof tabs)[number]["id"];
 
+export type DockMode = "tabs" | "composer" | "order";
+
+export function dockMode(path: string): DockMode | "hidden" {
+  const parts = path.split("?")[0].split("/").filter(Boolean);
+  if (parts.includes("stock")) return "order";
+  if (parts.includes("chat")) return "composer";
+  if (parts.includes("home") || parts.includes("explore") || parts.includes("hypothesis")) return "tabs";
+  return "hidden";
+}
+
 const pillSpring = { damping: 18, stiffness: 230, mass: 0.72 };
+const morphSpring = { damping: 14, stiffness: 170, mass: 0.8 };
+const islandBorder = 1;
 
 type TabFrame = { x: number; y: number; width: number; height: number };
 
@@ -349,7 +361,7 @@ export function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-export function TabIsland({ current }: { current: TabId }) {
+export function TabIsland({ current, onHeight }: { current: TabId; onHeight?: (height: number) => void }) {
   const reduced = usePrefersReducedMotion();
   const frames = useRef<Partial<Record<TabId, TabFrame>>>({});
   const placed = useRef<{ id: TabId; frame: TabFrame } | null>(null);
@@ -416,7 +428,12 @@ export function TabIsland({ current }: { current: TabId }) {
   }, [current, fromH, fromW, fromX, fromY, layoutVersion, progress, reduced, toH, toW, toX, toY]);
 
   return (
-    <View accessibilityLabel="하단 탐색" accessibilityRole="tablist" style={styles.island}>
+    <View
+      accessibilityLabel="하단 탐색"
+      accessibilityRole="tablist"
+      onLayout={(event) => onHeight?.(event.nativeEvent.layout.height)}
+      style={styles.island}
+    >
       <Animated.View pointerEvents="none" style={[styles.pill, pillStyle]} />
       {tabs.map((tab) => {
         const active = tab.id === current;
@@ -450,42 +467,177 @@ export function TabIsland({ current }: { current: TabId }) {
   );
 }
 
-export function TabDock({ current }: { current: TabId }) {
+const modeIndex = { tabs: 0, composer: 1, order: 2 } as const;
+
+type MorphSize = { w: number; h: number; r: number };
+
+function sameSize(a: MorphSize, b: MorphSize): boolean {
+  return Math.abs(a.w - b.w) < 0.5 && Math.abs(a.h - b.h) < 0.5 && Math.abs(a.r - b.r) < 0.5;
+}
+
+function morphOpacity(index: number, t: number, source: number, destination: number): number {
+  "worklet";
+  if (source === destination) return index === destination ? 1 : 0;
+  if (index === source) return 1 - Math.min(Math.max(t / 0.42, 0), 1);
+  if (index === destination) return Math.min(Math.max((t - 0.28) / 0.72, 0), 1);
+  return 0;
+}
+
+export function MorphDock({ mode, tab }: { mode: DockMode; tab: TabId }) {
   const reduced = usePrefersReducedMotion();
-  const shown = current !== "chat";
-  const opacity = useSharedValue(shown ? 1 : 0);
+  const [note, setNote] = useState<string | null>(null);
+  const [slotWidth, setSlotWidth] = useState(0);
+  const [orderWidth, setOrderWidth] = useState(0);
+  const [tabHeight, setTabHeight] = useState(66);
+  const placed = useRef<{ mode: DockMode; size: MorphSize } | null>(null);
+  const progress = useSharedValue(1);
+  const fromMode = useSharedValue(modeIndex[mode]);
+  const toMode = useSharedValue(modeIndex[mode]);
+  const fromW = useSharedValue(0);
+  const fromH = useSharedValue(0);
+  const fromR = useSharedValue(px("--radius-island"));
+  const toW = useSharedValue(0);
+  const toH = useSharedValue(0);
+  const toR = useSharedValue(px("--radius-island"));
+
+  const shape = useAnimatedStyle(() => {
+    const t = progress.value;
+    const travel = Math.sin(Math.min(Math.max(t, 0), 1) * Math.PI);
+    return {
+      width: Math.max(48, fromW.value + (toW.value - fromW.value) * t + travel * 28),
+      height: Math.max(48, fromH.value + (toH.value - fromH.value) * t + travel * 16),
+      borderRadius: Math.max(12, fromR.value + (toR.value - fromR.value) * t + travel * 8),
+    };
+  });
+
+  const tabsStyle = useAnimatedStyle(() => ({ opacity: morphOpacity(0, progress.value, fromMode.value, toMode.value), transform: [{ scale: 0.92 + 0.08 * morphOpacity(0, progress.value, fromMode.value, toMode.value) }] }));
+  const composerStyle = useAnimatedStyle(() => ({ opacity: morphOpacity(1, progress.value, fromMode.value, toMode.value), transform: [{ scale: 0.92 + 0.08 * morphOpacity(1, progress.value, fromMode.value, toMode.value) }] }));
+  const orderStyle = useAnimatedStyle(() => ({ opacity: morphOpacity(2, progress.value, fromMode.value, toMode.value), transform: [{ scale: 0.92 + 0.08 * morphOpacity(2, progress.value, fromMode.value, toMode.value) }] }));
+
+  function targetSize(): MorphSize {
+    const radius = px("--radius-island");
+    if (mode === "order") return { w: Math.max(orderWidth, 48) + islandBorder * 2, h: px("--island-height"), r: radius };
+    if (mode === "composer") return { w: slotWidth, h: px("--island-height"), r: radius };
+    return { w: slotWidth, h: tabHeight + islandBorder * 2, r: radius };
+  }
 
   useEffect(() => {
-    if (reduced) {
-      cancelAnimation(opacity);
-      opacity.value = shown ? 1 : 0;
+    if (slotWidth <= 0) return;
+    if (mode === "order" && orderWidth <= 0) return;
+    const next = targetSize();
+    const previous = placed.current;
+    if (previous && previous.mode === mode && sameSize(previous.size, next)) return;
+    const animate = previous != null && previous.mode !== mode && !reduced;
+    placed.current = { mode, size: next };
+    if (!animate) {
+      cancelAnimation(progress);
+      fromMode.value = modeIndex[mode];
+      toMode.value = modeIndex[mode];
+      fromW.value = next.w;
+      fromH.value = next.h;
+      fromR.value = next.r;
+      toW.value = next.w;
+      toH.value = next.h;
+      toR.value = next.r;
+      progress.value = 1;
       return;
     }
-    opacity.value = withTiming(shown ? 1 : 0, { duration: 240, easing: Easing.out(Easing.cubic) });
-  }, [opacity, reduced, shown]);
+    const t = progress.value;
+    const travel = Math.sin(Math.min(Math.max(t, 0), 1) * Math.PI);
+    fromW.value = fromW.value + (toW.value - fromW.value) * t + travel * 28;
+    fromH.value = fromH.value + (toH.value - fromH.value) * t + travel * 16;
+    fromR.value = fromR.value + (toR.value - fromR.value) * t + travel * 8;
+    toW.value = next.w;
+    toH.value = next.h;
+    toR.value = next.r;
+    fromMode.value = toMode.value;
+    toMode.value = modeIndex[mode];
+    cancelAnimation(progress);
+    progress.value = 0;
+    progress.value = withSpring(1, morphSpring);
+  }, [fromH, fromMode, fromR, fromW, mode, orderWidth, progress, reduced, slotWidth, tabHeight, toH, toMode, toR, toW]);
 
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const innerWidth = Math.max(slotWidth - islandBorder * 2, 0);
+  const composerInner = px("--island-height") - islandBorder * 2;
 
   return (
-    <Animated.View
-      pointerEvents="box-none"
-      style={[StyleSheet.absoluteFill, styles.dockHost, fade]}
-      accessibilityElementsHidden={!shown}
-      importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
-    >
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.dockHost]}>
       <View pointerEvents="box-none" style={styles.dockPhone}>
-        <View pointerEvents={shown ? "box-none" : "none"} style={styles.dock}>
-          <TabIsland current={current} />
+        <View pointerEvents="box-none" style={styles.dock}>
+          <View
+            pointerEvents="box-none"
+            style={styles.morphSlot}
+            onLayout={(event) => {
+              const next = event.nativeEvent.layout.width;
+              setSlotWidth((currentWidth) => (Math.abs(currentWidth - next) < 0.5 ? currentWidth : next));
+            }}
+          >
+            {mode === "order" && note ? (
+              <View pointerEvents="none" style={styles.orderNote}>
+                <T size={px("--font-size-body-sm")} weight={500} color={css["--text-secondary"]}>
+                  {note}
+                </T>
+              </View>
+            ) : null}
+            <Animated.View pointerEvents="box-none" style={[styles.morphShadow, shape]}>
+              <Animated.View style={[styles.morphFace, shape]}>
+                <Animated.View
+                  pointerEvents={mode === "tabs" ? "auto" : "none"}
+                  style={[styles.morphLayer, { width: innerWidth, height: tabHeight, marginLeft: -innerWidth / 2, marginTop: -tabHeight / 2 }, tabsStyle]}
+                  accessibilityElementsHidden={mode !== "tabs"}
+                  importantForAccessibility={mode === "tabs" ? "auto" : "no-hide-descendants"}
+                >
+                  <TabIsland
+                    current={tab}
+                    onHeight={(height) => setTabHeight((currentHeight) => (Math.abs(currentHeight - height) < 0.5 ? currentHeight : height))}
+                  />
+                </Animated.View>
+                <Animated.View
+                  pointerEvents={mode === "composer" ? "auto" : "none"}
+                  style={[styles.morphLayer, { width: innerWidth, height: composerInner, marginLeft: -innerWidth / 2, marginTop: -composerInner / 2 }, composerStyle]}
+                  accessibilityElementsHidden={mode !== "composer"}
+                  importantForAccessibility={mode === "composer" ? "auto" : "no-hide-descendants"}
+                >
+                  <ComposerIsland bare />
+                </Animated.View>
+                <Animated.View
+                  pointerEvents="box-none"
+                  style={[styles.morphLayer, { width: innerWidth, height: composerInner, marginLeft: -innerWidth / 2, marginTop: -composerInner / 2, alignItems: "center", justifyContent: "center" }, orderStyle]}
+                  accessibilityElementsHidden={mode !== "order"}
+                  importantForAccessibility={mode === "order" ? "auto" : "no-hide-descendants"}
+                >
+                  <OrderIsland
+                    bare
+                    onPress={() => setNote("모의 주문은 다음 단계예요. 지금은 주문을 만들지 않습니다.")}
+                  />
+                </Animated.View>
+              </Animated.View>
+            </Animated.View>
+          </View>
+          <View pointerEvents="none" style={styles.orderMeasure}>
+            <OrderIsland bare onLayout={(event) => {
+              const next = event.nativeEvent.layout.width;
+              setOrderWidth((currentWidth) => (Math.abs(currentWidth - next) < 0.5 ? currentWidth : next));
+            }} />
+          </View>
           <View style={styles.indicator} />
         </View>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
-export function OrderIsland({ onPress }: { onPress: () => void }) {
+export function OrderIsland({
+  onPress,
+  bare = false,
+  onLayout,
+}: {
+  onPress?: () => void;
+  bare?: boolean;
+  onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
+}) {
   return (
-    <Pressable onPress={onPress} style={styles.orderIsland}>
+    <Pressable accessibilityRole="button" accessibilityLabel="모의투자 주문" onPress={onPress} onLayout={onLayout} style={bare ? styles.orderBare : styles.orderIsland}>
       <T size={px("--font-size-title-sm")} weight={700}>
         모의투자 주문
       </T>
@@ -611,6 +763,14 @@ const styles = StyleSheet.create({
     gap: px("--island-gap"),
     padding: px("--island-padding"),
   },
+  composerBare: {
+    width: "100%",
+    height: px("--island-height") - islandBorder * 2,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: px("--island-gap"),
+    padding: px("--island-padding"),
+  },
   composerField: {
     flex: 1,
     borderRadius: px("--radius-full"),
@@ -661,16 +821,20 @@ const styles = StyleSheet.create({
   },
   empty: { paddingVertical: px("--empty-padding-y"), gap: px("--empty-gap") },
   skeleton: { backgroundColor: css["--skeleton-bg"], borderRadius: px("--skeleton-radius"), marginBottom: px("--space-3") },
+  morphSlot: { width: "100%", alignItems: "center", position: "relative" },
+  morphShadow: { boxShadow: css["--island-shadow"] },
+  morphFace: {
+    overflow: "hidden",
+    backgroundColor: css["--island-bg"],
+    borderWidth: islandBorder,
+    borderColor: css["--island-border"],
+  },
+  morphLayer: { position: "absolute", top: "50%", left: "50%" },
+  orderNote: { position: "absolute", bottom: "100%", left: 0, right: 0, alignItems: "center", marginBottom: px("--space-2") },
+  orderMeasure: { position: "absolute", opacity: 0, left: 0, top: 0 },
   island: {
-    alignSelf: "stretch",
     width: "100%",
     position: "relative",
-    minHeight: px("--island-height"),
-    backgroundColor: css["--island-bg"],
-    borderRadius: px("--radius-island"),
-    borderWidth: 1,
-    borderColor: css["--island-border"],
-    boxShadow: css["--island-shadow"],
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: px("--space-2"),
@@ -685,6 +849,15 @@ const styles = StyleSheet.create({
     backgroundColor: css["--island-tab-active-bg"],
   },
   tab: { flex: 1, zIndex: 1, alignItems: "center", gap: px("--space-1"), paddingVertical: px("--space-1"), borderRadius: px("--radius-lg") },
+  orderBare: {
+    alignSelf: "center",
+    height: px("--island-height") - islandBorder * 2,
+    paddingLeft: px("--island-padding-inline"),
+    paddingRight: px("--island-padding"),
+    flexDirection: "row",
+    alignItems: "center",
+    gap: px("--space-3"),
+  },
   orderIsland: {
     alignSelf: "center",
     height: px("--island-height"),

@@ -6,7 +6,7 @@ import { useAuth } from "../../src/auth";
 import { direction, investorLabel, money, quoteChange, tradeDateLabel } from "../../src/format";
 import { IconStar, MiniChart } from "../../src/icons";
 import { css, px } from "../../src/theme";
-import { Card, ChangeText, Chip, Empty, ErrorText, IconButton, Loading, OrderIsland, Period, Phone, PushHeader, T } from "../../src/ui";
+import { Card, ChangeText, Chip, Empty, ErrorText, IconButton, Loading, Period, Phone, PushHeader, T } from "../../src/ui";
 
 function param(value: string | string[] | undefined): string {
   if (typeof value === "string") return value;
@@ -35,7 +35,6 @@ export default function StockScreen() {
   const [filingItems, setFilingItems] = useState<Filing[]>([]);
   const [watch, setWatch] = useState<Home | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [orderNote, setOrderNote] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -97,16 +96,6 @@ export default function StockScreen() {
         ) : (
           <PushHeader title="종목" onBack={() => router.back()} />
         )
-      }
-      dock={
-        <View style={{ alignItems: "center", gap: px("--space-2") }}>
-          {orderNote ? (
-            <T size={px("--font-size-body-sm")} weight={500} color={css["--text-secondary"]}>
-              {orderNote}
-            </T>
-          ) : null}
-          <OrderIsland onPress={() => setOrderNote("모의 주문은 다음 단계예요. 지금은 주문을 만들지 않습니다.")} />
-        </View>
       }
     >
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
