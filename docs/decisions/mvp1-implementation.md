@@ -8,9 +8,9 @@
 
 - README 로드맵 1단계. 지도와 태그.
 - PR #3 `docs/index.md`의 초안 기본값. 1단계 읽기는 홈, 종목, 테마 지도, 섹터 로테이션, 태그, 공시, 수급, 지표다. 가입과 세션이 그 앞에 온다. 대화, 가설, 모의 주문 API, 구독은 그 단계가 끝나기 전에 만들지 않아도 된다.
-- PR #5 요구사항 초안의 FR-1부터 FR-12. 그 PR은 아직 머지되지 않았다. 검색은 종목명·코드의 별도 API가 초안에 없어서, 티커 조회(`market` 필수)만 앱에 연결했다.
+- PR #5 요구사항의 FR-1부터 FR-12. 검색은 종목명·코드의 별도 API가 초안에 없어서, 티커 조회(`market` 필수)만 앱에 연결했다.
 
-PR #3은 머지 전이다. `docs/erd.md`, `docs/index.md`, `packages/schemas`는 그 브랜치 `docs/erd-api-draft`의 파일을 현재 `main` 위에 옮긴 것이다. ADR-004가 주문 본문에 요구하는 `expectedPrice`, `originMessageId`, `price_moved`, `ticket_used`, `OrderReceipt`는 모의 주문이 1차 밖이라 반영하지 않았다.
+PR #3과 PR #5는 `main`에 머지되어 있다. 이 문서는 ADR이 아니다. 번호는 main의 ADR-001~007과 겹치지 않게 `docs/decisions/`에 둔다. ADR-004가 주문 본문에 요구하는 `expectedPrice`, `originMessageId`, `price_moved`, `ticket_used`, `OrderReceipt`는 모의 주문이 1차 밖이라 반영하지 않았다.
 
 ## 스택
 

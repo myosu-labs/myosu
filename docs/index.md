@@ -4,7 +4,7 @@
 
 앱은 React Native, Expo, Expo Router, TypeScript다. 메인 API는 Kotlin, Spring Boot, Spring MVC, Hibernate다. 확정 시계열은 Spring Batch, JDBC batch, jOOQ가 넣는다. 실시간 시세는 별도 WebFlux 서비스라 이 초안에 없다.
 
-1차 구현이 이 초안을 어떻게 따랐는지는 [구현 결정](decisions/mvp1-implementation.md)에 있다. 계약 파일은 아직 머지되지 않은 PR #3(`docs/erd-api-draft`)에서 가져왔다.
+1차 구현이 이 초안을 어떻게 따랐는지는 [구현 결정](decisions/mvp1-implementation.md)에 있다. ADR 번호와는 별도다.
 
 | 문서 | 내용 |
 | --- | --- |
@@ -19,6 +19,10 @@
 | [HypothesisCard](../packages/schemas/components/HypothesisCard.schema.json) | 가설 카드 스펙. 버전 1 |
 | [OrderTicket](../packages/schemas/components/OrderTicket.schema.json) | 모의 주문서 스펙. 버전 1. 주문은 만들지 않는다 |
 | [ConfirmPayment](../packages/schemas/components/ConfirmPayment.schema.json) | 결제 확인 스펙. 버전 1. 결제는 만들지 않는다 |
+| [요구사항](architecture/requirements.md) | 사용자, 문제, 제약, FR-1~12 |
+| [품질 속성](architecture/quality-attributes.md) | QA-1~4 시나리오와 우선순위 |
+| [검증](architecture/verification.md) | 시나리오 대조, 빈틈, 다음 ADR 후보 |
+| [ADR](adr/README.md) | ADR-001~007 |
 
 채팅 응답의 `components`는 위 스키마의 `oneOf`다. 서버가 검증한다. 앱은 모르는 `type`이나 `version`이면 본문만 보여 준다. 앱과 서버는 `packages/schemas`의 같은 파일을 쓴다.
 
