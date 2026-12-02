@@ -165,24 +165,41 @@ flowchart TD
 
 ## 로컬 실행
 
-1차 MVP는 메인 API와 최소 앱이다. 범위와 아직 정하지 않은 값은 [docs/decisions/mvp1-implementation.md](docs/decisions/mvp1-implementation.md)에 있다.
+정확한 순서, Windows 명령, Android 에뮬레이터 주소, 데모 로그인은 [docs/local-setup.md](docs/local-setup.md)에 있다. 범위와 아직 정하지 않은 값은 [docs/decisions/mvp1-implementation.md](docs/decisions/mvp1-implementation.md)에 있다.
+
+Postgres는 `localhost:5432`, API는 `http://localhost:8080`, Expo 웹은 `http://localhost:8081`이다.
+
+Windows (Docker Desktop, PowerShell):
+
+```powershell
+copy .env.example .env
+.\scripts\dev.ps1
+```
+
+다른 터미널:
+
+```powershell
+cd apps\mobile
+copy .env.example .env
+npm install
+npx expo start
+```
+
+macOS/Linux:
 
 ```bash
 cp .env.example .env
-docker compose up -d
-set -a && source .env && set +a
-./gradlew :server:bootRun
+./scripts/dev.sh
 ```
-
-API는 `http://localhost:8080`이다. 로컬 프로필은 모의 시세를 넣고, 비밀번호 재설정 토큰을 로그에만 남긴다. 메일은 보내지 않는다.
-
-앱은 다른 터미널에서 실행한다.
 
 ```bash
 cd apps/mobile
+cp .env.example .env
 npm install
-npm run web
+npx expo start
 ```
+
+웹은 `w`, Android 에뮬레이터는 `apps/mobile/.env`를 `http://10.0.2.2:8080`으로 바꾼 뒤 `a`다. 빈 DB의 데모 계정은 `demo@myosu.local` / `password12`다.
 
 테스트와 린트:
 

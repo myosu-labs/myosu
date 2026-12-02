@@ -3,6 +3,7 @@ package myosu.market
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
+import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -17,6 +18,7 @@ import java.util.UUID
 @ConditionalOnProperty(name = ["myosu.seed.enabled"], havingValue = "true")
 class MockMarketSeeder(
     private val jdbc: NamedParameterJdbcTemplate,
+    private val passwords: PasswordEncoder,
 ) {
     @Transactional
     fun seedIfEmpty() {
@@ -39,6 +41,41 @@ class MockMarketSeeder(
         insertSectorMetrics()
         insertMacro(days.takeLast(10))
         insertFx(days.takeLast(10))
+        insertDemoUser()
+    }
+
+    private fun insertDemoUser() {
+        val userId = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+        jdbc.update(
+            """
+            insert into users (id, email, display_name, status, created_at, updated_at)
+            values (:id, 'demo@myosu.local', '데모', 'active', :at, :at)
+            """.trimIndent(),
+            mapOf("id" to userId, "at" to AT),
+        )
+        jdbc.update(
+            """
+            insert into auth_identities (id, user_id, provider, provider_subject, password_hash, created_at)
+            values (:id, :userId, 'email', 'demo@myosu.local', :hash, :at)
+            """.trimIndent(),
+            mapOf(
+                "id" to UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab"),
+                "userId" to userId,
+                "hash" to passwords.encode("password12"),
+                "at" to AT,
+            ),
+        )
+        jdbc.update(
+            """
+            insert into watchlists (id, user_id, name, is_primary, created_at)
+            values (:id, :userId, '관심종목', true, :at)
+            """.trimIndent(),
+            mapOf(
+                "id" to UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac"),
+                "userId" to userId,
+                "at" to AT,
+            ),
+        )
     }
 
     private fun insertReference() {
