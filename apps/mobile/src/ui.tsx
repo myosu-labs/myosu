@@ -779,7 +779,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  periodActive: { backgroundColor: glassPill },
+  periodActive: { backgroundColor: glassPill, borderWidth: 1, borderColor: "rgba(24,24,27,0.10)" },
   glassTrack: {
     alignSelf: "flex-start",
     flexDirection: "row",
@@ -889,6 +889,8 @@ const styles = StyleSheet.create({
     top: 0,
     borderRadius: 999,
     backgroundColor: glassPill,
+    borderWidth: 1,
+    borderColor: "rgba(24,24,27,0.10)",
   },
   tab: { flex: 1, zIndex: 1, alignItems: "center", gap: px("--space-1"), paddingVertical: px("--space-1"), borderRadius: 999 },
   orderBare: {
@@ -936,5 +938,5 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   segItem: { flex: 1, height: 30, alignItems: "center", justifyContent: "center", borderRadius: 15 },
-  segActive: { backgroundColor: glassPill },
+  segActive: { backgroundColor: glassPill, borderWidth: 1, borderColor: "rgba(24,24,27,0.10)" },
 });
