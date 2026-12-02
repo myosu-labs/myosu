@@ -1,0 +1,20 @@
+name: schemas
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: OpenAPI
+        run: npx --yes @redocly/cli@1.34.5 lint packages/schemas/openapi.yaml
+      - name: JSON Schema
+        run: |
+          npm install --no-save --no-package-lock ajv@8.17.1 ajv-formats@3.0.1
+          node scripts/check-schemas.mjs

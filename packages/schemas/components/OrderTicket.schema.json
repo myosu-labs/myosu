@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.myosu.invalid/components/OrderTicket.schema.json",
+  "title": "OrderTicket",
+  "description": "모의 매매 주문서 스펙. 이 스펙만으로 주문이 생기지 않는다. 가격은 넣지 않는다. 사용자가 카드를 누르면 앱이 POST /v1/mock/orders 를 부른다. 그 경로는 에이전트 도구가 아니다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "version", "props"],
+  "properties": {
+    "type": {
+      "const": "OrderTicket"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "description": "스키마 버전. 앱이 이 값을 모르면 카드를 그리지 않고 본문만 보여 준다."
+    },
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stockId", "side", "qty", "priceType"],
+      "properties": {
+        "stockId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "stocks.id."
+        },
+        "side": {
+          "type": "string",
+          "enum": ["buy", "sell"],
+          "description": "buy는 매수, sell은 매도."
+        },
+        "qty": {
+          "type": "string",
+          "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.(?:[0-9]*[1-9][0-9]*))$",
+          "description": "0보다 큰 십진 문자열. 확정 요청의 qty와 같은 형식이다. 카드에서 사용자가 바꿀 수 있고, 확정 요청에 실리는 값이 주문 수량이다. 국내 종목은 소수부가 있으면 확정에서 422다. TODO: LLM이 수량을 채우는 일을 막을지, 카드의 초기값만 허용할지 정한다."
+        },
+        "priceType": {
+          "type": "string",
+          "enum": ["market", "limit"],
+          "description": "market은 시장가, limit은 지정가. 지정가 가격은 이 스펙에 없다. 사용자가 카드에 입력하고 확정 요청에만 실린다."
+        }
+      }
+    }
+  }
+}
