@@ -2,6 +2,12 @@ import { router } from "expo-router";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+declare module "react-native" {
+  interface ViewStyle {
+    backdropFilter?: string;
+  }
+}
+
 import { direction } from "./format";
 import { IconArrow, IconBack, IconBell, IconChat, IconExplore, IconHome, IconSearch, IconStar, StatusGlyphs } from "./icons";
 import { css, fontFamily, px } from "./theme";
@@ -168,12 +174,16 @@ export function Card({ children, onPress }: { children: ReactNode; onPress?: () 
 
 export function Period({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.period, active ? styles.periodActive : null]}>
-      <T size={px("--font-size-body-sm")} weight={active ? 600 : 500} color={active ? css["--period-text-active"] : css["--period-text"]}>
+    <Pressable accessibilityState={{ selected: active === true }} onPress={onPress} style={[styles.period, active ? styles.periodActive : null]}>
+      <T size={px("--font-size-body-sm")} weight={active ? 600 : 500} color={active ? css["--island-v-glass-text-active"] : css["--island-v-glass-text-muted"]}>
         {label}
       </T>
     </Pressable>
   );
+}
+
+export function GlassTrack({ children }: { children: ReactNode }) {
+  return <View style={[styles.glassTrack, glassBlur]}>{children}</View>;
 }
 
 export function ComposerIsland({ bare = false }: { bare?: boolean }) {
@@ -320,6 +330,17 @@ export function dockMode(path: string): DockMode | "hidden" {
 const pillSpring = { damping: 18, stiffness: 230, mass: 0.72 };
 const morphSpring = { damping: 14, stiffness: 170, mass: 0.8 };
 const islandBorder = 1;
+const glassInset = 5;
+const glassFill = "rgba(255,255,255,0.72)";
+const glassFillSolid = "rgba(255,255,255,0.92)";
+const glassBorder = "rgba(255,255,255,0.88)";
+const glassPill = "rgba(255,255,255,0.88)";
+const glassShadow = "0 12px 40px rgba(0,0,0,0.16), 0 4px 12px rgba(0,0,0,0.06)";
+const glassHighlight = "inset 0 1px 0 rgba(255,255,255,0.95)";
+const glassBlur =
+  Platform.OS === "web"
+    ? { backdropFilter: "blur(28px) saturate(180%)" }
+    : null;
 
 type TabFrame = { x: number; y: number; width: number; height: number };
 
@@ -437,7 +458,7 @@ export function TabIsland({ current, onHeight }: { current: TabId; onHeight?: (h
       <Animated.View pointerEvents="none" style={[styles.pill, pillStyle]} />
       {tabs.map((tab) => {
         const active = tab.id === current;
-        const color = active ? css["--island-text"] : css["--island-text-muted"];
+        const color = active ? css["--island-v-glass-text-active"] : css["--island-v-glass-text-muted"];
         return (
           <Pressable
             key={tab.id}
@@ -506,7 +527,7 @@ export function MorphDock({ mode, tab }: { mode: DockMode; tab: TabId }) {
     return {
       width: Math.max(48, fromW.value + (toW.value - fromW.value) * t + travel * 28),
       height: Math.max(48, fromH.value + (toH.value - fromH.value) * t + travel * 16),
-      borderRadius: Math.max(12, fromR.value + (toR.value - fromR.value) * t + travel * 8),
+      borderRadius: Math.max(48, fromH.value + (toH.value - fromH.value) * t + travel * 16) / 2,
     };
   });
 
@@ -515,10 +536,9 @@ export function MorphDock({ mode, tab }: { mode: DockMode; tab: TabId }) {
   const orderStyle = useAnimatedStyle(() => ({ opacity: morphOpacity(2, progress.value, fromMode.value, toMode.value), transform: [{ scale: 0.92 + 0.08 * morphOpacity(2, progress.value, fromMode.value, toMode.value) }] }));
 
   function targetSize(): MorphSize {
-    const radius = px("--radius-island");
-    if (mode === "order") return { w: Math.max(orderWidth, 48) + islandBorder * 2, h: px("--island-height"), r: radius };
-    if (mode === "composer") return { w: slotWidth, h: px("--island-height"), r: radius };
-    return { w: slotWidth, h: tabHeight + islandBorder * 2, r: radius };
+    const height = mode === "tabs" ? tabHeight + islandBorder * 2 : px("--island-height");
+    const width = mode === "order" ? Math.max(orderWidth, 48) + islandBorder * 2 : slotWidth;
+    return { w: width, h: height, r: height / 2 };
   }
 
   useEffect(() => {
@@ -544,9 +564,11 @@ export function MorphDock({ mode, tab }: { mode: DockMode; tab: TabId }) {
     }
     const t = progress.value;
     const travel = Math.sin(Math.min(Math.max(t, 0), 1) * Math.PI);
-    fromW.value = fromW.value + (toW.value - fromW.value) * t + travel * 28;
-    fromH.value = fromH.value + (toH.value - fromH.value) * t + travel * 16;
-    fromR.value = fromR.value + (toR.value - fromR.value) * t + travel * 8;
+    const seenWidth = fromW.value + (toW.value - fromW.value) * t + travel * 28;
+    const seenHeight = fromH.value + (toH.value - fromH.value) * t + travel * 16;
+    fromW.value = seenWidth;
+    fromH.value = seenHeight;
+    fromR.value = seenHeight / 2;
     toW.value = next.w;
     toH.value = next.h;
     toR.value = next.r;
@@ -580,7 +602,7 @@ export function MorphDock({ mode, tab }: { mode: DockMode; tab: TabId }) {
               </View>
             ) : null}
             <Animated.View pointerEvents="box-none" style={[styles.morphShadow, shape]}>
-              <Animated.View style={[styles.morphFace, shape]}>
+              <Animated.View style={[styles.morphFace, glassBlur, shape]}>
                 <Animated.View
                   pointerEvents={mode === "tabs" ? "auto" : "none"}
                   style={[styles.morphLayer, { width: innerWidth, height: tabHeight, marginLeft: -innerWidth / 2, marginTop: -tabHeight / 2 }, tabsStyle]}
@@ -658,12 +680,20 @@ export function Segment({
   onChange: (id: string) => void;
 }) {
   return (
-    <View style={styles.seg}>
+    <View accessibilityRole="tablist" style={[styles.seg, glassBlur]}>
       {items.map((item) => {
         const active = item.id === value;
         return (
-          <Pressable key={item.id} onPress={() => onChange(item.id)} style={[styles.segItem, active ? styles.segActive : null]}>
-            <T size={px("--font-size-body-md")} weight={active ? 600 : 500} color={active ? css["--text-primary"] : css["--text-secondary"]}>
+          <Pressable
+            key={item.id}
+            accessibilityRole="tab"
+            accessibilityLabel={item.label}
+            accessibilityState={{ selected: active }}
+            aria-selected={active}
+            onPress={() => onChange(item.id)}
+            style={[styles.segItem, active ? styles.segActive : null]}
+          >
+            <T size={px("--font-size-body-md")} weight={active ? 600 : 500} color={active ? css["--island-v-glass-text-active"] : css["--island-v-glass-text-muted"]}>
               {item.label}
             </T>
           </Pressable>
@@ -689,7 +719,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: px("--island-inset"),
     paddingBottom: px("--island-bottom"),
     paddingTop: px("--space-1"),
-    backgroundColor: css["--bg-default"],
+    backgroundColor: "transparent",
     alignItems: "stretch",
   },
   indicator: {
@@ -745,11 +775,24 @@ const styles = StyleSheet.create({
   period: {
     height: px("--period-height"),
     paddingHorizontal: px("--period-padding-x"),
-    borderRadius: px("--period-radius"),
+    borderRadius: px("--period-height") / 2,
     alignItems: "center",
     justifyContent: "center",
   },
-  periodActive: { backgroundColor: css["--period-bg-active"] },
+  periodActive: { backgroundColor: glassPill },
+  glassTrack: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: px("--period-gap"),
+    padding: glassInset,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: glassBorder,
+    backgroundColor: Platform.OS === "web" ? glassFill : glassFillSolid,
+    boxShadow: glassShadow,
+    overflow: "hidden",
+  },
   composer: {
     width: "100%",
     minHeight: px("--island-height"),
@@ -822,12 +865,13 @@ const styles = StyleSheet.create({
   empty: { paddingVertical: px("--empty-padding-y"), gap: px("--empty-gap") },
   skeleton: { backgroundColor: css["--skeleton-bg"], borderRadius: px("--skeleton-radius"), marginBottom: px("--space-3") },
   morphSlot: { width: "100%", alignItems: "center", position: "relative" },
-  morphShadow: { boxShadow: css["--island-shadow"] },
+  morphShadow: { boxShadow: glassShadow },
   morphFace: {
     overflow: "hidden",
-    backgroundColor: css["--island-bg"],
+    backgroundColor: Platform.OS === "web" ? glassFill : glassFillSolid,
     borderWidth: islandBorder,
-    borderColor: css["--island-border"],
+    borderColor: glassBorder,
+    boxShadow: glassHighlight,
   },
   morphLayer: { position: "absolute", top: "50%", left: "50%" },
   orderNote: { position: "absolute", bottom: "100%", left: 0, right: 0, alignItems: "center", marginBottom: px("--space-2") },
@@ -837,18 +881,16 @@ const styles = StyleSheet.create({
     position: "relative",
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: px("--space-2"),
-    paddingBottom: px("--space-2"),
-    paddingTop: px("--space-1"),
+    padding: glassInset,
   },
   pill: {
     position: "absolute",
     left: 0,
     top: 0,
-    borderRadius: px("--radius-lg"),
-    backgroundColor: css["--island-tab-active-bg"],
+    borderRadius: 999,
+    backgroundColor: glassPill,
   },
-  tab: { flex: 1, zIndex: 1, alignItems: "center", gap: px("--space-1"), paddingVertical: px("--space-1"), borderRadius: px("--radius-lg") },
+  tab: { flex: 1, zIndex: 1, alignItems: "center", gap: px("--space-1"), paddingVertical: px("--space-1"), borderRadius: 999 },
   orderBare: {
     alignSelf: "center",
     height: px("--island-height") - islandBorder * 2,
@@ -883,11 +925,16 @@ const styles = StyleSheet.create({
   seg: {
     flex: 1,
     flexDirection: "row",
-    backgroundColor: css["--bg-muted"],
-    borderRadius: px("--radius-lg"),
-    padding: px("--space-1"),
+    alignItems: "center",
     height: 40,
+    padding: glassInset - 1,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: glassBorder,
+    backgroundColor: Platform.OS === "web" ? glassFill : glassFillSolid,
+    boxShadow: glassShadow,
+    overflow: "hidden",
   },
-  segItem: { flex: 1, alignItems: "center", justifyContent: "center", borderRadius: px("--radius-md") },
-  segActive: { backgroundColor: css["--surface-default"] },
+  segItem: { flex: 1, height: 30, alignItems: "center", justifyContent: "center", borderRadius: 15 },
+  segActive: { backgroundColor: glassPill },
 });

@@ -6,7 +6,7 @@ import { useAuth } from "../../src/auth";
 import { direction, investorLabel, money, quoteChange, tradeDateLabel } from "../../src/format";
 import { IconStar, MiniChart } from "../../src/icons";
 import { css, px } from "../../src/theme";
-import { Card, ChangeText, Chip, Empty, ErrorText, IconButton, Loading, Period, Phone, PushHeader, T } from "../../src/ui";
+import { Card, ChangeText, Chip, Empty, ErrorText, GlassTrack, IconButton, Loading, Period, Phone, PushHeader, T } from "../../src/ui";
 
 function param(value: string | string[] | undefined): string {
   if (typeof value === "string") return value;
@@ -130,10 +130,12 @@ export default function StockScreen() {
           </>
         ) : null}
       </View>
-      <View style={{ flexDirection: "row", gap: px("--period-gap"), paddingHorizontal: px("--phone-body-pad-x"), paddingVertical: px("--space-3") }}>
-        {ranges.map((item) => (
-          <Period key={item.range} label={item.label} active={range === item.range} onPress={() => setRange(item.range)} />
-        ))}
+      <View style={{ paddingHorizontal: px("--phone-body-pad-x"), paddingVertical: px("--space-3") }}>
+        <GlassTrack>
+          {ranges.map((item) => (
+            <Period key={item.range} label={item.label} active={range === item.range} onPress={() => setRange(item.range)} />
+          ))}
+        </GlassTrack>
       </View>
       <View style={{ flexDirection: "row", gap: px("--chip-gap"), paddingHorizontal: px("--phone-body-pad-x"), marginBottom: px("--space-3") }}>
         {[5, 20, 60, 120].map((window) => (
