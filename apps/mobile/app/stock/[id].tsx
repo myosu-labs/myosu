@@ -1,24 +1,12 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
-import {
-  ApiError,
-  Candle,
-  Filing,
-  Flow,
-  Indicator,
-  Stock,
-  TagDetail,
-  candles,
-  filings,
-  flows,
-  indicators,
-  stock,
-  tags,
-} from "../../src/api";
+import { Pressable, View } from "react-native";
+import { ApiError, Candle, Filing, Flow, Home, Stock, TagDetail, addWatchItem, candles, filings, flows, home, removeWatchItem, stock, tags } from "../../src/api";
 import { useAuth } from "../../src/auth";
-import { direction, investorLabel, money, percentLabel, tradeDateLabel } from "../../src/format";
-import { ErrorText, Muted, Screen, Title, colors } from "../../src/ui";
+import { direction, investorLabel, money, quoteChange, tradeDateLabel } from "../../src/format";
+import { MiniChart } from "../../src/icons";
+import { css, px } from "../../src/theme";
+import { Card, ChangeText, Chip, Empty, ErrorText, Loading, OrderIsland, Phone, PushHeader, T } from "../../src/ui";
 
 function param(value: string | string[] | undefined): string {
   if (typeof value === "string") return value;
@@ -26,103 +14,192 @@ function param(value: string | string[] | undefined): string {
   return "";
 }
 
+const ranges = [
+  { label: "1D", range: "1D" },
+  { label: "1W", range: "5D" },
+  { label: "1M", range: "1M" },
+  { label: "3M", range: "3M" },
+  { label: "1Y", range: "1Y" },
+];
+
 export default function StockScreen() {
   const { token } = useAuth();
   const id = param(useLocalSearchParams().id);
   const [header, setHeader] = useState<Stock | null>(null);
   const [series, setSeries] = useState<Candle[]>([]);
-  const [tradeDate, setTradeDate] = useState<string | null>(null);
+  const [range, setRange] = useState("3M");
   const [tagItems, setTagItems] = useState<TagDetail[]>([]);
+  const [openTag, setOpenTag] = useState<string | null>(null);
   const [flowItems, setFlowItems] = useState<Flow[]>([]);
   const [filingItems, setFilingItems] = useState<Filing[]>([]);
-  const [indicator, setIndicator] = useState<Indicator | null>(null);
+  const [watch, setWatch] = useState<Home | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [orderNote, setOrderNote] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!token || !id) return;
-    Promise.all([stock(token, id), candles(token, id), tags(token, id), flows(token, id), filings(token, id), indicators(token, id)])
-      .then(([nextHeader, nextCandles, nextTags, nextFlows, nextFilings, nextIndicator]) => {
+    setLoading(true);
+    Promise.all([stock(token, id), tags(token, id), flows(token, id), filings(token, id), home(token)])
+      .then(([nextHeader, nextTags, nextFlows, nextFilings, nextHome]) => {
         setHeader(nextHeader);
-        setSeries(nextCandles.closes.slice(-40));
-        setTradeDate(nextCandles.tradeDate);
         setTagItems(nextTags);
-        setFlowItems(nextFlows.slice(-6));
+        setOpenTag(nextTags[0]?.label ?? null);
+        setFlowItems(nextFlows);
         setFilingItems(nextFilings);
-        setIndicator(nextIndicator);
+        setWatch(nextHome);
+        setError(null);
       })
-      .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : "종목을 불러오지 못했습니다."));
+      .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : "종목을 불러오지 못했습니다."))
+      .finally(() => setLoading(false));
   }, [token, id]);
+
+  useEffect(() => {
+    if (!token || !id) return;
+    candles(token, id, range)
+      .then((next) => setSeries(next.rows))
+      .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : "차트를 불러오지 못했습니다."));
+  }, [token, id, range]);
 
   const last = series[series.length - 1];
   const previous = series[series.length - 2];
-  const change = last && previous ? String((Number(last.close) - Number(previous.close)) / Number(previous.close)) : null;
+  const pct = last && previous && Number(previous.close) !== 0 ? String((Number(last.close) - Number(previous.close)) / Number(previous.close)) : null;
+  const tone = direction(pct);
+  const latestFlowDate = flowItems[flowItems.length - 1]?.tradeDate;
+  const dayFlows = flowItems.filter((item) => item.tradeDate === latestFlowDate);
+  const maxFlow = Math.max(...dayFlows.map((item) => Math.abs(Number(item.netAmount))), 1);
+  const watched = watch?.items.some((item) => item.stockId === id) ?? false;
+
+  async function toggleWatch() {
+    if (!token || !watch) return;
+    if (watched) await removeWatchItem(token, watch.watchlistId, id);
+    else await addWatchItem(token, watch.watchlistId, id);
+    setWatch(await home(token));
+  }
 
   return (
-    <Screen>
-      <ErrorText message={error} />
+    <Phone
+      dock={
+        <View style={{ alignItems: "center", gap: px("--space-2") }}>
+          {orderNote ? (
+            <T size={px("--font-size-body-sm")} weight={500} color={css["--text-secondary"]}>
+              {orderNote}
+            </T>
+          ) : null}
+          <OrderIsland onPress={() => setOrderNote("모의 주문은 다음 단계예요. 지금은 주문을 만들지 않습니다.")} />
+        </View>
+      }
+    >
       {header ? (
-        <>
-          <Title>{header.name}</Title>
-          <Muted>
-            {header.symbol} · {header.market}
-            {header.quoteDelaySeconds > 0 ? ` · 무료 시세 ${header.quoteDelaySeconds / 60}분 지연` : ""}
-          </Muted>
-          <Text style={{ fontSize: 28, fontWeight: "700", color: colors.text }}>{last ? money(last.close) : "—"}</Text>
-          <Muted>{tradeDate ? tradeDateLabel(tradeDate) : "종가 기준"}</Muted>
-          <Text style={{ color: direction(change) === "up" ? colors.up : direction(change) === "down" ? colors.down : colors.flat }}>
-            {direction(change) === "up" ? "▲ " : direction(change) === "down" ? "▼ " : ""}
-            {percentLabel(change)}
-          </Text>
-          <Bars candles={series} />
-          <Text style={{ fontSize: 18, fontWeight: "700" }}>태그</Text>
-          {tagItems.length === 0 ? <Muted>이 날 붙은 태그가 없습니다.</Muted> : null}
-          {tagItems.map((tag) => (
-            <View key={tag.label} style={{ gap: 4 }}>
-              <Text style={{ color: colors.teal }}>{tag.label}</Text>
-              {tag.explanation ? <Muted>{tag.explanation}</Muted> : null}
+        <PushHeader
+          title={header.name}
+          sub={header.symbol}
+          onBack={() => router.back()}
+          trailing={
+            <Pressable onPress={() => void toggleWatch()} accessibilityLabel={watched ? "관심 해제" : "관심 추가"}>
+              <T size={px("--font-size-body-sm")} weight={600} color={watched ? css["--text-brand"] : css["--text-tertiary"]}>
+                {watched ? "관심" : "담기"}
+              </T>
+            </Pressable>
+          }
+        />
+      ) : (
+        <PushHeader title="종목" onBack={() => router.back()} />
+      )}
+      <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
+        <ErrorText message={error} />
+        {loading && !header ? <Loading /> : null}
+        {header && last ? (
+          <>
+            <T size={px("--font-size-display-lg")} weight={700} color={tone === "down" ? css["--price-down"] : css["--price-up"]}>
+              {money(last.close)}
+            </T>
+            <View style={{ flexDirection: "row", alignItems: "baseline", gap: px("--space-2"), marginTop: px("--space-1") }}>
+              <ChangeText text={quoteChange(last.close, pct)} tone={tone} size="md" />
+              <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
+                {tradeDateLabel(last.date)}
+              </T>
             </View>
-          ))}
-          <Text style={{ fontSize: 18, fontWeight: "700" }}>투자자별 순매수</Text>
-          {flowItems.map((flow) => (
-            <Text key={`${flow.tradeDate}-${flow.investorType}`} style={{ color: colors.text }}>
-              {flow.tradeDate} {investorLabel(flow.investorType)} {money(flow.netAmount)}
-            </Text>
-          ))}
-          <Text style={{ fontSize: 18, fontWeight: "700" }}>지표</Text>
-          {indicator ? (
-            <Muted>
-              {tradeDateLabel(indicator.tradeDate)} · MA20 {money(indicator.ma20)} · MA60 {money(indicator.ma60)}
-              {indicator.foreignNetBuyStreak != null ? ` · 외국인 순매수 ${indicator.foreignNetBuyStreak}일` : ""}
-              {indicator.downWeekStreak != null ? ` · 하락 ${indicator.downWeekStreak}주` : ""}
-            </Muted>
-          ) : (
-            <Muted>지표가 없습니다.</Muted>
-          )}
-          <Text style={{ fontSize: 18, fontWeight: "700" }}>공시</Text>
-          {filingItems.map((filing) => (
-            <View key={filing.title} style={{ gap: 4 }}>
-              <Text style={{ color: colors.text }}>{filing.title}</Text>
-              {filing.summary ? <Muted>{filing.summary}</Muted> : null}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: px("--chip-gap"), marginTop: px("--space-2") }}>
+              {tagItems.map((tag) => (
+                <Chip key={tag.label} label={tag.label} selected={openTag === tag.label} onPress={() => setOpenTag(tag.label)} />
+              ))}
             </View>
-          ))}
-        </>
-      ) : null}
-    </Screen>
+            {tagItems.find((tag) => tag.label === openTag)?.explanation ? (
+              <T size={px("--font-size-body-sm")} weight={400} color={css["--text-secondary"]} style={{ marginTop: px("--chip-expl-gap") }}>
+                {tagItems.find((tag) => tag.label === openTag)?.explanation}
+              </T>
+            ) : null}
+          </>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: "row", gap: px("--period-gap"), paddingHorizontal: px("--phone-body-pad-x"), paddingVertical: px("--space-3") }}>
+        {ranges.map((item) => (
+          <Chip key={item.range} label={item.label} selected={range === item.range} onPress={() => setRange(item.range)} />
+        ))}
+      </View>
+      <View style={{ paddingHorizontal: px("--chart-padding-x") }}>
+        <MiniChart rows={series.map((row) => ({ open: Number(row.open), high: Number(row.high), low: Number(row.low), close: Number(row.close) }))} />
+        <T size={px("--font-size-body-sm")} weight={500} color={css["--chart-ma20"]} style={{ marginTop: px("--space-2") }}>
+          MA20
+        </T>
+      </View>
+      <View style={{ height: px("--section-divider-height"), backgroundColor: css["--section-divider"], marginVertical: px("--section-gap-around") }} />
+      <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: px("--space-4") }}>
+          <T size={px("--section-title-size")} weight={700}>
+            투자자별 매매동향
+          </T>
+          <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
+            {latestFlowDate ? tradeDateLabel(latestFlowDate) : "장 마감 후"}
+          </T>
+        </View>
+        {dayFlows.length === 0 ? <Empty title="수급이 없습니다" body="이 종목의 확정 수급이 아직 없어요." /> : null}
+        {dayFlows.map((flow) => {
+          const amount = Number(flow.netAmount);
+          const toneFlow = amount > 0 ? "up" : amount < 0 ? "down" : "flat";
+          return (
+            <View key={flow.investorType} style={{ flexDirection: "row", alignItems: "center", gap: px("--space-3"), marginBottom: px("--space-3") }}>
+              <T size={px("--font-size-body-md")} weight={500} style={{ width: 48 }}>
+                {investorLabel(flow.investorType)}
+              </T>
+              <View style={{ flex: 1, height: px("--flow-track-height"), backgroundColor: css["--flow-track-bg"], borderRadius: px("--radius-full") }}>
+                <View
+                  style={{
+                    width: `${Math.max(6, (Math.abs(amount) / maxFlow) * 100)}%`,
+                    height: "100%",
+                    borderRadius: px("--radius-full"),
+                    backgroundColor: amount >= 0 ? css["--chart-flow-in"] : css["--chart-flow-out"],
+                  }}
+                />
+              </View>
+              <ChangeText text={money(flow.netAmount)} tone={toneFlow} />
+            </View>
+          );
+        })}
+      </View>
+      <View style={{ height: px("--section-divider-height"), backgroundColor: css["--section-divider"], marginVertical: px("--section-gap-around") }} />
+      <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
+        <T size={px("--section-title-size")} weight={700} style={{ marginBottom: px("--space-4") }}>
+          공시
+        </T>
+        {filingItems.length === 0 ? <Empty title="공시가 없습니다" body="저장된 공시 요약이 없어요." /> : null}
+        {filingItems.map((filing) => (
+          <Card key={filing.title}>
+            <View style={{ paddingVertical: px("--filing-padding-y"), paddingHorizontal: px("--space-4"), gap: px("--space-1") }}>
+              <T size={px("--font-size-title-sm")} weight={600}>
+                {filing.title}
+              </T>
+              {filing.summary ? (
+                <T size={px("--font-size-body-sm")} weight={400} color={css["--text-secondary"]}>
+                  {filing.summary}
+                </T>
+              ) : null}
+            </View>
+          </Card>
+        ))}
+      </View>
+    </Phone>
   );
 }
 
-function Bars({ candles }: { candles: Candle[] }) {
-  const values = candles.map((candle) => Number(candle.close)).filter((value) => Number.isFinite(value));
-  if (values.length === 0) return null;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-  return (
-    <View style={{ flexDirection: "row", alignItems: "flex-end", height: 120, gap: 2 }}>
-      {candles.map((candle) => {
-        const height = 16 + ((Number(candle.close) - min) / span) * 100;
-        return <View key={candle.date} style={{ flex: 1, height, backgroundColor: colors.teal, borderRadius: 2 }} />;
-      })}
-    </View>
-  );
-}

@@ -144,7 +144,7 @@ export type Stock = {
   quoteDelaySeconds: number;
 };
 
-export type Candle = { date: string; close: string };
+export type Candle = { date: string; open: string; high: string; low: string; close: string };
 
 export type TagDetail = { label: string; explanation: string | null };
 
@@ -160,13 +160,26 @@ export type Indicator = {
   downWeekStreak: number | null;
 };
 
-export type ThemeCard = { id: string; name: string; flowAmount: string | null; memberCount: number };
+export type ThemeCard = {
+  id: string;
+  code: string;
+  name: string;
+  flowAmount: string | null;
+  totalAmount: string | null;
+  memberCount: number;
+};
 
 export type ThemeDetail = ThemeCard & { description: string | null; tradeDate: string };
 
 export type Member = { stockId: string; symbol: string; name: string };
 
-export type RotationPoint = { sectorId: string; name: string; quadrant: string | null; rsRatio: string | null };
+export type RotationPoint = {
+  sectorId: string;
+  name: string;
+  quadrant: string | null;
+  rsRatio: string | null;
+  rsMomentum: string | null;
+};
 
 function parseSession(body: unknown): Session {
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
@@ -295,15 +308,18 @@ function parseStock(body: unknown): Stock {
   };
 }
 
-export async function candles(token: string, id: string): Promise<{ closes: Candle[]; tradeDate: string | null }> {
-  const body = await request(`/v1/stocks/${id}/candles?interval=1d&range=3M`, { method: "GET" }, token, true);
+export async function candles(token: string, id: string, range = "3M"): Promise<{ rows: Candle[]; tradeDate: string | null }> {
+  const body = await request(`/v1/stocks/${id}/candles?interval=1d&range=${range}`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   const rows = records(body.candles).map((row) => ({
     date: requiredString(row, "date"),
+    open: requiredString(row, "open"),
+    high: requiredString(row, "high"),
+    low: requiredString(row, "low"),
     close: requiredString(row, "close"),
   }));
   const last = rows[rows.length - 1];
-  return { closes: rows, tradeDate: last ? last.date : null };
+  return { rows, tradeDate: last ? last.date : null };
 }
 
 export async function tags(token: string, id: string): Promise<TagDetail[]> {
@@ -364,8 +380,10 @@ export async function theme(token: string, id: string): Promise<ThemeDetail> {
 function parseTheme(item: Record<string, unknown>): ThemeCard {
   return {
     id: requiredString(item, "id"),
+    code: requiredString(item, "code"),
     name: requiredString(item, "name"),
     flowAmount: optionalString(item, "flowAmount"),
+    totalAmount: optionalString(item, "totalAmount"),
     memberCount: requiredNumber(item, "memberCount"),
   };
 }
@@ -384,6 +402,7 @@ export async function rotation(token: string): Promise<RotationPoint[]> {
     name: requiredString(point, "name"),
     quadrant: optionalString(point, "quadrant"),
     rsRatio: optionalString(point, "rsRatio"),
+    rsMomentum: optionalString(point, "rsMomentum"),
   }));
 }
 

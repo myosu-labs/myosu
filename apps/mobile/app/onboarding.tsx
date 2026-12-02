@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { View } from "react-native";
 import { ApiError, saveOnboarding, ThemeCard, themes } from "../src/api";
 import { useAuth } from "../src/auth";
-import { Button, ErrorText, Field, Muted, Screen, colors } from "../src/ui";
+import { css, px } from "../src/theme";
+import { BrandHeader, Button, Chip, ErrorText, Field, Loading, Phone, T } from "../src/ui";
 
 export default function OnboardingScreen() {
   const { token } = useAuth();
@@ -39,31 +40,25 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <Screen>
-      <Muted>관심 테마를 고르면 홈이 그쪽으로 기울어집니다. 투자 성향 보기는 아직 정해지지 않았습니다.</Muted>
-      <Field label="투자 성향 (선택)" value={style} onChangeText={setStyle} />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {items.length === 0 ? <ActivityIndicator color={colors.teal} /> : null}
-        {items.map((item) => {
-          const on = picked.includes(item.id);
-          return (
-            <Pressable
-              key={item.id}
-              onPress={() => toggle(item.id)}
-              style={{
-                paddingHorizontal: 14,
-                paddingVertical: 10,
-                borderRadius: 999,
-                backgroundColor: on ? colors.tealSoft : colors.surface,
-              }}
-            >
-              <Text style={{ color: on ? colors.teal : colors.text }}>{item.name}</Text>
-            </Pressable>
-          );
-        })}
+    <Phone>
+      <BrandHeader trailing={<View style={{ width: px("--icon-btn-size") }} />} />
+      <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
+        <T size={px("--section-title-size")} weight={700} style={{ marginBottom: px("--space-2") }}>
+          관심 테마
+        </T>
+        <T size={px("--font-size-body-md")} weight={500} color={css["--text-secondary"]} style={{ marginBottom: px("--space-5") }}>
+          고른 테마는 프로필에 남습니다. 투자 성향의 보기는 아직 정해지지 않았습니다.
+        </T>
+        <Field label="투자 성향 (선택)" value={style} onChangeText={setStyle} placeholder="예: 새로 배움" />
+        {items.length === 0 && !error ? <Loading /> : null}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: px("--chip-gap"), marginBottom: px("--space-6") }}>
+          {items.map((item) => (
+            <Chip key={item.id} label={item.name} selected={picked.includes(item.id)} onPress={() => toggle(item.id)} />
+          ))}
+        </View>
+        <ErrorText message={error} />
+        <Button label={pending ? "저장 중" : "시작하기"} onPress={() => void save()} disabled={pending} />
       </View>
-      <ErrorText message={error} />
-      <Button label={pending ? "저장 중" : "시작하기"} onPress={() => void save()} disabled={pending} />
-    </Screen>
+    </Phone>
   );
 }
