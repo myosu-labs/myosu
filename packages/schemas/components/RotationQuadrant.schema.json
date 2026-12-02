@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.myosu.invalid/components/RotationQuadrant.schema.json",
+  "title": "RotationQuadrant",
+  "description": "RRG 섹터 로테이션 4분면 스펙. 좌표는 넣지 않는다. 앱이 universe와 period로 로테이션 API를 조회한다. 점은 sectors 행이다. 테마 지도의 점이 아니다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "version", "props"],
+  "properties": {
+    "type": {
+      "const": "RotationQuadrant"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "description": "스키마 버전. 앱이 이 값을 모르면 카드를 그리지 않고 본문만 보여 준다."
+    },
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["universe", "period"],
+      "properties": {
+        "universe": {
+          "type": "string",
+          "enum": ["KR", "US"],
+          "description": "TODO: 벤치마크 집합의 실제 코드. 지금은 시장 코드만 둔다."
+        },
+        "period": {
+          "type": "string",
+          "enum": ["1M", "3M", "6M", "1Y"],
+          "description": "TODO: RRG 계산 창 길이를 이 값과 어떻게 맞출지 정한다."
+        }
+      }
+    }
+  }
+}
