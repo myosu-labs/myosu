@@ -196,7 +196,7 @@ export function ComposerIsland({ bare = false }: { bare?: boolean }) {
         </T>
       </View>
       <View style={[styles.send, { width: control, height: control }]}>
-        <Image source={require("../assets/icon/avatar-catface-24.png")} style={{ width: px("--chat-send-icon-size"), height: px("--chat-send-icon-size") }} />
+        <Image source={require("../assets/icon/send-paw-24.png")} style={{ width: px("--chat-send-icon-size"), height: px("--chat-send-icon-size") }} />
       </View>
     </View>
   );
