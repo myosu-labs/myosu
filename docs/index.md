@@ -17,9 +17,12 @@
 | [OrderTicket](../packages/schemas/components/OrderTicket.schema.json) | 모의 주문서 스펙. 버전 1. 주문은 만들지 않는다 |
 | [ConfirmPayment](../packages/schemas/components/ConfirmPayment.schema.json) | 결제 확인 스펙. 버전 1. 결제는 만들지 않는다 |
 | [요구사항](architecture/requirements.md) | 사용자, 문제, 제약, FR-1~12 |
+| [2차 요구사항](architecture/mvp2-requirements.md) | 자연어 스크리너, FR-13~18 |
 | [품질 속성](architecture/quality-attributes.md) | QA-1~4 시나리오와 우선순위 |
+| [2차 품질 속성](architecture/mvp2-quality-attributes.md) | 우선순위 유지, QA-5~8 |
 | [검증](architecture/verification.md) | 시나리오 대조, 빈틈, 다음 ADR 후보 |
-| [ADR](adr/README.md) | ADR-001~007 |
+| [2차 검증](architecture/mvp2-verification.md) | 시나리오 확인, 열린 질문 |
+| [ADR](adr/README.md) | ADR-001~010 |
 
 채팅 응답의 `components`는 위 스키마의 `oneOf`다. 서버가 검증한다. 앱은 모르는 `type`이나 `version`이면 본문만 보여 준다. 앱과 서버는 `packages/schemas`의 같은 파일을 쓴다.
 

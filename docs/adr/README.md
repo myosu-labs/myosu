@@ -11,8 +11,11 @@
 | [ADR-005](005-batch-step-retry-policy.md) | 배치 단계 재시도 정책 | 제안됨 |
 | [ADR-006](006-missed-date-backfill.md) | 놓친 날짜 백필 | 제안됨 |
 | [ADR-007](007-llm-mass-failure-publish.md) | LLM 대량 실패 시 공개 | 제안됨 |
+| [ADR-008](008-nl-screener-chat-turn.md) | 자연어 스크리너는 채팅 턴으로만 실행한다 | 제안됨 |
+| [ADR-009](009-nl-filter-on-published-snapshot.md) | 문장은 허용된 필터로만 바뀌고, 종목은 공개 스냅샷에서 코드가 고른다 | 제안됨 |
+| [ADR-010](010-screener-stock-list-spec.md) | 스크리너 결과는 종목 id만 담은 목록 스펙이다 | 제안됨 |
 
-관련 문서: [요구사항](../architecture/requirements.md), [품질 속성](../architecture/quality-attributes.md), [검증](../architecture/verification.md).
+관련 문서: [요구사항](../architecture/requirements.md), [품질 속성](../architecture/quality-attributes.md), [검증](../architecture/verification.md), [2차 요구사항](../architecture/mvp2-requirements.md), [2차 품질 속성](../architecture/mvp2-quality-attributes.md), [2차 검증](../architecture/mvp2-verification.md).
 
 ## 다음 후보
 
