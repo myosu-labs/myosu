@@ -1,0 +1,5 @@
+myosu:
+  auth:
+    log-reset-token: true
+  seed:
+    enabled: true

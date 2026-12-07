@@ -1,0 +1,34 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/myosu}
+    username: ${DB_USERNAME:myosu}
+    password: ${DB_PASSWORD:myosu}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+  flyway:
+    enabled: true
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${PORT:8080}
+
+myosu:
+  auth:
+    access-ttl-seconds: 900
+    refresh-ttl-days: 30
+    reset-ttl-minutes: 60
+    jwt-secret: ${JWT_SECRET:}
+    log-reset-token: false
+    capture-reset-token: false
+  market:
+    provider: mock
+  seed:
+    enabled: false
+  mock-account:
+    opening-cash: "10000000.0000"

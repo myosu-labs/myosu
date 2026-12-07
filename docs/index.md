@@ -4,8 +4,11 @@
 
 앱은 React Native, Expo, Expo Router, TypeScript다. 메인 API는 Kotlin, Spring Boot, Spring MVC, Hibernate다. 확정 시계열은 Spring Batch, JDBC batch, jOOQ가 넣는다. 실시간 시세는 별도 WebFlux 서비스라 이 초안에 없다.
 
+1차 구현이 이 초안을 어떻게 따랐는지는 [구현 결정](decisions/mvp1-implementation.md)에 있다. ADR 번호와는 별도다.
+
 | 문서 | 내용 |
 | --- | --- |
+| [1차 구현 결정](decisions/mvp1-implementation.md) | 범위, 스택, 코드로 고정한 기본값 |
 | [ERD](erd.md) | 테이블, 컬럼, 키, 인덱스, 저장소 |
 | [OpenAPI](../packages/schemas/openapi.yaml) | 홈, 종목, 테마, 섹터, 대화, 가설, 모의 주문, 구독 |
 | [PriceChart](../packages/schemas/components/PriceChart.schema.json) | 차트 스펙. 버전 1 |
