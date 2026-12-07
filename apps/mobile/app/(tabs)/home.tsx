@@ -1,12 +1,14 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
+import { AsOfDateLabel } from "../../src/AsOfDateLabel";
 import { ApiError, candles, Home, home, tags } from "../../src/api";
+import { earliestDate } from "../../src/asOf";
 import { useAuth } from "../../src/auth";
 import { direction, marketChange, money, quoteChange } from "../../src/format";
 import { Sparkline } from "../../src/icons";
 import { css, px } from "../../src/theme";
-import { BrandHeader, Card, ChangeText, Chip, DateLabel, Empty, ErrorText, Phone, SectionRow, SectionTitle, Skeleton, T } from "../../src/ui";
+import { BrandHeader, Card, ChangeText, Chip, Empty, ErrorText, Phone, SectionRow, Skeleton, T } from "../../src/ui";
 
 type Extra = { closes: number[]; labels: string[] };
 
@@ -27,7 +29,7 @@ export default function HomeScreen() {
         const pairs = await Promise.all(
           next.items.map(async (item) => {
             const [series, tagList] = await Promise.all([candles(token, item.stockId, "1M"), tags(token, item.stockId)]);
-            return [item.stockId, { closes: series.rows.map((row) => Number(row.close)), labels: tagList.map((tag) => tag.label) }] as const;
+            return [item.stockId, { closes: series.rows.map((row) => Number(row.close)), labels: tagList.items.map((tag) => tag.label) }] as const;
           }),
         );
         setExtra(Object.fromEntries(pairs));
@@ -55,8 +57,7 @@ export default function HomeScreen() {
         ) : null}
         {data ? (
           <>
-            <DateLabel>{koreanDate(data.asOf)}</DateLabel>
-            <SectionTitle>오늘의 시장</SectionTitle>
+            <SectionRow title="오늘의 시장" first side={<AsOfDateLabel date={data.asOf} publishedAsOf={data.asOf} />} />
             <Card>
               <View style={{ paddingHorizontal: px("--market-padding-x"), paddingVertical: px("--market-padding-y") }}>
                 {data.marketSummary.map((card, index) => (
@@ -77,7 +78,7 @@ export default function HomeScreen() {
                 ))}
               </View>
             </Card>
-            <SectionRow title="관심종목" side={String(data.items.length)} />
+            <SectionRow title="관심종목" side={<AsOfDateLabel date={data.asOf} publishedAsOf={data.asOf} />} />
             {data.items.length === 0 ? (
               <Empty title="아직 담은 종목이 없습니다" body="탐색의 검색에서 종목 코드를 찾으면 관심에 넣을 수 있어요." />
             ) : (
@@ -116,7 +117,10 @@ export default function HomeScreen() {
                 })}
               </View>
             )}
-            <SectionRow title="오늘 새로 붙음" side="오늘" />
+            <SectionRow
+              title="오늘 새로 붙음"
+              side={<AsOfDateLabel date={earliestDate(data.newTags.map((tag) => tag.tradeDate)) ?? data.asOf} publishedAsOf={data.asOf} />}
+            />
             {data.newTags.length === 0 ? <Empty title="새로 붙은 태그가 없습니다" body="직전 거래일과 같은 태그만 있으면 여기가 비어요." /> : null}
             <View style={{ gap: px("--watchlist-gap") }}>
               {data.newTags.map((tag) => (
@@ -135,10 +139,4 @@ export default function HomeScreen() {
       </View>
     </Phone>
   );
-}
-
-function koreanDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "종가 기준";
-  return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "long" }).format(date);
 }

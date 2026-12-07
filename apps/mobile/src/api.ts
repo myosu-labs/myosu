@@ -124,6 +124,7 @@ export type TagChip = {
   symbol: string;
   name: string;
   label: string;
+  tradeDate: string;
   explanation: string | null;
 };
 
@@ -148,6 +149,8 @@ export type Candle = { date: string; open: string; high: string; low: string; cl
 
 export type TagDetail = { label: string; explanation: string | null };
 
+export type TagList = { tradeDate: string; items: TagDetail[] };
+
 export type Flow = { tradeDate: string; investorType: string; netAmount: string };
 
 export type Filing = { title: string; summary: string | null };
@@ -164,6 +167,7 @@ export type ThemeCard = {
   id: string;
   code: string;
   name: string;
+  tradeDate: string;
   flowAmount: string | null;
   totalAmount: string | null;
   memberCount: number;
@@ -179,6 +183,11 @@ export type RotationPoint = {
   quadrant: string | null;
   rsRatio: string | null;
   rsMomentum: string | null;
+};
+
+export type Rotation = {
+  tradeDate: string;
+  points: RotationPoint[];
 };
 
 function parseSession(body: unknown): Session {
@@ -262,6 +271,7 @@ export async function home(token: string): Promise<Home> {
       symbol: requiredString(tag, "symbol"),
       name: requiredString(tag, "name"),
       label: requiredString(tag, "label"),
+      tradeDate: requiredString(tag, "tradeDate"),
       explanation: optionalString(tag, "explanation"),
     })),
   };
@@ -322,13 +332,16 @@ export async function candles(token: string, id: string, range = "3M"): Promise<
   return { rows, tradeDate: last ? last.date : null };
 }
 
-export async function tags(token: string, id: string): Promise<TagDetail[]> {
+export async function tags(token: string, id: string): Promise<TagList> {
   const body = await request(`/v1/stocks/${id}/tags`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
-  return records(body.items).map((item) => ({
-    label: requiredString(item, "label"),
-    explanation: optionalString(item, "explanation"),
-  }));
+  return {
+    tradeDate: requiredString(body, "tradeDate"),
+    items: records(body.items).map((item) => ({
+      label: requiredString(item, "label"),
+      explanation: optionalString(item, "explanation"),
+    })),
+  };
 }
 
 export async function flows(token: string, id: string): Promise<Flow[]> {
@@ -382,6 +395,7 @@ function parseTheme(item: Record<string, unknown>): ThemeCard {
     id: requiredString(item, "id"),
     code: requiredString(item, "code"),
     name: requiredString(item, "name"),
+    tradeDate: requiredString(item, "tradeDate"),
     flowAmount: optionalString(item, "flowAmount"),
     totalAmount: optionalString(item, "totalAmount"),
     memberCount: requiredNumber(item, "memberCount"),
@@ -394,16 +408,19 @@ export async function themeMembers(token: string, id: string): Promise<Member[]>
   return records(body.items).map(parseMember);
 }
 
-export async function rotation(token: string): Promise<RotationPoint[]> {
+export async function rotation(token: string): Promise<Rotation> {
   const body = await request("/v1/rotation?universe=KR&period=1M", { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
-  return records(body.points).map((point) => ({
-    sectorId: requiredString(point, "sectorId"),
-    name: requiredString(point, "name"),
-    quadrant: optionalString(point, "quadrant"),
-    rsRatio: optionalString(point, "rsRatio"),
-    rsMomentum: optionalString(point, "rsMomentum"),
-  }));
+  return {
+    tradeDate: requiredString(body, "tradeDate"),
+    points: records(body.points).map((point) => ({
+      sectorId: requiredString(point, "sectorId"),
+      name: requiredString(point, "name"),
+      quadrant: optionalString(point, "quadrant"),
+      rsRatio: optionalString(point, "rsRatio"),
+      rsMomentum: optionalString(point, "rsMomentum"),
+    })),
+  };
 }
 
 export async function sectorMembers(token: string, id: string): Promise<Member[]> {

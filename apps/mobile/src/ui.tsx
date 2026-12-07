@@ -38,15 +38,18 @@ export function T({
   weight = 400,
   color = css["--text-primary"],
   style,
+  accessibilityLabel,
 }: {
   children: ReactNode;
   size?: number;
   weight?: Weight;
   color?: string;
   style?: object;
+  accessibilityLabel?: string;
 }) {
   return (
     <Text
+      accessibilityLabel={accessibilityLabel}
       style={[
         {
           fontFamily: fontFamily(weight),
@@ -135,14 +138,6 @@ export function PushHeader({ title, sub, onBack, trailing }: { title: string; su
   );
 }
 
-export function DateLabel({ children }: { children: string }) {
-  return (
-    <T size={px("--font-size-body-sm")} weight={500} color={css["--text-secondary"]} style={{ marginBottom: px("--space-2") }}>
-      {children}
-    </T>
-  );
-}
-
 export function SectionTitle({ children }: { children: string }) {
   return (
     <T size={px("--section-title-size")} weight={700} style={{ marginTop: px("--space-1"), marginBottom: px("--space-4") }}>
@@ -151,17 +146,21 @@ export function SectionTitle({ children }: { children: string }) {
   );
 }
 
-export function SectionRow({ title, side, first }: { title: string; side?: string; first?: boolean }) {
+export function SectionRow({ title, side, first }: { title: string; side?: ReactNode; first?: boolean }) {
+  const sideNode =
+    typeof side === "string" ? (
+      <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
+        {side}
+      </T>
+    ) : (
+      side
+    );
   return (
     <View style={[styles.sectionRow, { marginTop: first ? px("--space-2") : px("--section-gap") }]}>
-      <T size={px("--section-title-size")} weight={700}>
+      <T size={px("--section-title-size")} weight={700} style={{ flexShrink: 1, marginRight: px("--space-3") }}>
         {title}
       </T>
-      {side ? (
-        <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
-          {side}
-        </T>
-      ) : null}
+      {sideNode}
     </View>
   );
 }

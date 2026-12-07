@@ -1,7 +1,9 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { ApiError, Member, RotationPoint, ThemeCard, candles, rotation, sectorMembers, tags, themeMembers, themes } from "../../src/api";
+import { AsOfDateLabel } from "../../src/AsOfDateLabel";
+import { ApiError, Member, RotationPoint, ThemeCard, candles, home, rotation, sectorMembers, tags, themeMembers, themes } from "../../src/api";
+import { earliestDate } from "../../src/asOf";
 import { useAuth } from "../../src/auth";
 import { direction, money, percentLabel, quadrantLabel } from "../../src/format";
 import { css, px } from "../../src/theme";
@@ -17,7 +19,9 @@ export default function ExploreScreen() {
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
   const [selectedSector, setSelectedSector] = useState<string | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
-  const [quotes, setQuotes] = useState<Record<string, { close: string | null; pct: string | null; label: string | null }>>({});
+  const [quotes, setQuotes] = useState<Record<string, { close: string | null; pct: string | null; label: string | null; tradeDate: string | null }>>({});
+  const [publishedAsOf, setPublishedAsOf] = useState<string | null>(null);
+  const [sectorDate, setSectorDate] = useState<string | null>(null);
   const [membersReady, setMembersReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,12 +29,14 @@ export default function ExploreScreen() {
   const load = useCallback(() => {
     if (!token) return;
     setLoading(true);
-    Promise.all([themes(token), rotation(token)])
-      .then(([nextThemes, nextPoints]) => {
+    Promise.all([themes(token), rotation(token), home(token)])
+      .then(([nextThemes, nextRotation, nextHome]) => {
         setThemeItems(nextThemes);
-        setPoints(nextPoints);
+        setPoints(nextRotation.points);
+        setSectorDate(nextRotation.tradeDate);
+        setPublishedAsOf(nextHome.asOf);
         setSelectedTheme((current) => current ?? nextThemes.find((item) => item.code === "ai")?.id ?? nextThemes[0]?.id ?? null);
-        setSelectedSector((current) => current ?? nextPoints[0]?.sectorId ?? null);
+        setSelectedSector((current) => current ?? nextRotation.points[0]?.sectorId ?? null);
         setError(null);
       })
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : "탐색을 불러오지 못했습니다."))
@@ -71,9 +77,9 @@ export default function ExploreScreen() {
           const last = rows[rows.length - 1];
           const prev = rows[rows.length - 2];
           const pct = last && prev && Number(prev.close) !== 0 ? String((Number(last.close) - Number(prev.close)) / Number(prev.close)) : null;
-          return [member.stockId, { close: last?.close ?? null, pct, label: tagList[0]?.label ?? null }] as const;
+          return [member.stockId, { close: last?.close ?? null, pct, label: tagList.items[0]?.label ?? null, tradeDate: series.tradeDate }] as const;
         } catch {
-          return [member.stockId, { close: null, pct: null, label: null }] as const;
+          return [member.stockId, { close: null, pct: null, label: null, tradeDate: null }] as const;
         }
       }),
     ).then((pairs) => {
@@ -110,7 +116,11 @@ export default function ExploreScreen() {
         {segment === "asset" ? <AssetNote /> : null}
         {segment === "theme" ? (
           <>
-            <SectionRow title="테마 자금 흐름" side="1개월" first />
+            <SectionRow
+              title="테마 자금 흐름"
+              first
+              side={<AsOfDateLabel date={earliestDate(themeItems.map((item) => item.tradeDate))} publishedAsOf={publishedAsOf} />}
+            />
             <T size={px("--font-size-body-md")} weight={400} color={css["--text-primary"]} style={{ marginBottom: px("--space-5") }}>
               칸 넓이는 거래대금 비중이고, 색은 순유입·순유출입니다.
             </T>
@@ -119,7 +129,7 @@ export default function ExploreScreen() {
         ) : null}
         {segment === "sector" ? (
           <>
-            <SectionRow title="섹터 로테이션" side="최신 확정" first />
+            <SectionRow title="섹터 로테이션" first side={<AsOfDateLabel date={sectorDate} publishedAsOf={publishedAsOf} />} />
             <T size={px("--font-size-body-md")} weight={400} style={{ marginBottom: px("--space-4") }}>
               점은 섹터입니다. 궤적은 아직 없고, 좌표는 최신 행입니다.
             </T>
@@ -133,7 +143,10 @@ export default function ExploreScreen() {
         ) : null}
         {segment !== "asset" ? (
           <>
-            <SectionRow title={selectedName ? `${selectedName} · 관련 종목` : "관련 종목"} side="오늘" />
+            <SectionRow
+              title={selectedName ? `${selectedName} · 관련 종목` : "관련 종목"}
+              side={<AsOfDateLabel date={earliestDate(members.map((member) => quotes[member.stockId]?.tradeDate))} publishedAsOf={publishedAsOf} />}
+            />
             {membersReady && members.length === 0 ? <Empty title="소속 종목이 없습니다" body="이 묶음에 지금 유효한 종목이 없어요." /> : null}
             <Card>
               {members.map((member, index) => {
