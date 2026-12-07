@@ -8,6 +8,7 @@
     "**/*.tsx"
   ],
   "exclude": [
-    "src/asOf.check.ts"
+    "src/asOf.check.ts",
+    "src/format.check.ts"
   ]
 }

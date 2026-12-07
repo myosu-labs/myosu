@@ -14,6 +14,24 @@ export function direction(raw: string | null): "up" | "down" | "flat" {
   return value > 0 ? "up" : "down";
 }
 
+export function signedFlow(raw: string | null): string {
+  if (raw == null) return "—";
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return raw;
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  const abs = Math.abs(value);
+  if (abs >= 100_000_000) {
+    const eok = Math.round((abs / 100_000_000) * 10) / 10;
+    const body = Number.isInteger(eok) ? String(eok) : eok.toFixed(1);
+    return `${sign}${body}억`;
+  }
+  if (abs >= 10_000) {
+    const man = Math.round(abs / 10_000);
+    return `${sign}${new Intl.NumberFormat("ko-KR").format(man)}만`;
+  }
+  return `${sign}${new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 }).format(abs)}`;
+}
+
 export function money(raw: string | null): string {
   if (raw == null) return "—";
   const value = Number(raw);
