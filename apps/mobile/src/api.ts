@@ -153,6 +153,7 @@ export type TagDetail = {
   tradeDate: string;
   ruleVersion: number;
   explanation: string | null;
+  corrected: boolean;
   evidence: Record<string, string | number | boolean | null>;
 };
 
@@ -357,6 +358,7 @@ export async function tags(token: string, id: string): Promise<TagList> {
       tradeDate: requiredString(item, "tradeDate"),
       ruleVersion: requiredNumber(item, "ruleVersion"),
       explanation: optionalString(item, "explanation"),
+      corrected: item.corrected === true,
       evidence: parseEvidence(item.evidence),
     })),
   };

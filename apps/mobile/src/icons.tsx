@@ -175,7 +175,7 @@ export function MiniChart({
         const top = yOf(Math.max(row.open, row.close));
         const body = Math.abs(yOf(row.open) - yOf(row.close));
         const wick = Math.abs(yOf(row.high) - yOf(row.low));
-        if (body < 5 && wick < 8) return null;
+        if (rows.length > 4 && body < 5 && wick < 8) return null;
         return <Candle key={index} x={x} color={color} high={yOf(row.high)} low={yOf(row.low)} top={top} body={Math.max(body, 2)} bodyWidth={bodyWidth} />;
       })}
       {months.map((month) => (
