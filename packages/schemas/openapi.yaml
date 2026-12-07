@@ -361,6 +361,33 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
+  /v1/stocks/search:
+    get:
+      tags: [Stocks]
+      operationId: searchStocks
+      summary: "종목 코드 또는 이름으로 찾는다."
+      description: "자연어가 아니다. 코드는 대소문자를 구분하지 않고, 이름은 포함이다. 상장 종목만, 최대 20개. 종가와 거래일은 공개 기준일 이전의 마지막 확정 일봉이다."
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 40
+      responses:
+        "200":
+          description: "검색 결과."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockSearch"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Error"
   /v1/stocks/{stockId}:
     get:
       tags: [Stocks]
@@ -538,11 +565,19 @@ paths:
     get:
       tags: [Stocks]
       operationId: listIndicators
-      summary: "배치가 계산한 일별 지표."
+      summary: "배치가 계산한 지표."
+      description: "interval 1d는 저장된 일봉 이동평균이다. 1w는 주간 종가(그 주의 마지막 거래일 종가)로 읽기 시점에 계산한 20주·60주 이동평균이다. 둘 다 공개 기준일을 넘지 않는다."
       parameters:
         - $ref: "#/components/parameters/StockId"
         - $ref: "#/components/parameters/FromDate"
         - $ref: "#/components/parameters/ToDate"
+        - name: interval
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["1d", "1w"]
+            default: "1d"
       responses:
         "200":
           description: "지표."
@@ -752,6 +787,9 @@ paths:
       tags: [Chat]
       operationId: createChatSession
       summary: "빈 대화 세션을 만든다."
+      description: |
+        본문은 없어도 된다. application/json이면 title만 읽는다.
+        JSON이 아닌 Content-Type이어도 세션을 만들고 201을 준다.
       requestBody:
         required: false
         content:
@@ -814,7 +852,9 @@ paths:
         다른 사용자의 세션은 404다.
         앱은 assistantMessage.id로 GET을 반복하고, pending이 아니면 멈춘다.
         이 응답은 주문을 만들지 않는다.
-        TODO: pending 타임아웃.
+        어시스턴트가 pending인 채로 60초가 지나면 다음 GET이 status를 failed로 바꾸고
+        text를 "응답 시간이 초과되었습니다."로 둔다. 사용자 행은 남긴다.
+        가정: 앱이 폴링을 멈추는 상한(60초)과 같다.
       parameters:
         - $ref: "#/components/parameters/SessionId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -872,6 +912,9 @@ paths:
       description: |
         폴링용이다. 어시스턴트가 completed면 text와 components가 채워져 있다.
         failed면 text만 있고 components는 빈 배열이다.
+        어시스턴트가 pending이고 createdAt으로부터 60초가 지났으면 이 조회가 status를 failed로 바꾸고
+        text를 "응답 시간이 초과되었습니다."로 둔다. 사용자 행은 지우지 않는다.
+        가정: 앱이 폴링을 멈추는 상한(60초)과 같다.
         다른 사용자의 메시지는 404다.
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -1604,11 +1647,16 @@ components:
     Home:
       type: object
       additionalProperties: false
-      required: [asOf, marketSummary, watchlist, newTags, newTagsNextCursor]
+      required: [asOf, tradeDate, marketSummary, watchlist, newTags, newTagsNextCursor]
       properties:
         asOf:
           type: string
           format: date-time
+          description: "공개된 스냅샷이 적재된 시각이다. 마지막 거래일이 아니다. 화면의 종가 기준 날짜는 tradeDate다."
+        tradeDate:
+          type: string
+          format: date
+          description: "공개 기준일. 이 날짜까지의 확정 데이터만 홈에 있다."
         marketSummary:
           type: array
           items:
@@ -1692,10 +1740,16 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Decimal"
             - type: "null"
+        tradeDate:
+          oneOf:
+            - type: string
+              format: date
+            - type: "null"
+          description: "lastClose의 거래일. 공개 기준일 이전의 마지막 확정 일봉이다. 종가가 없으면 null."
     TagChip:
       type: object
       additionalProperties: false
-      required: [stockId, symbol, market, name, tagCode, label, tradeDate]
+      required: [stockId, symbol, market, name, tagCode, label, tradeDate, corrected]
       properties:
         stockId:
           type: string
@@ -1716,10 +1770,46 @@ components:
         explanation:
           type: ["string", "null"]
           description: "현재 유효한 설명. 없으면 null."
+        corrected:
+          type: boolean
+          description: "공개 스냅샷이 정정 세대이고 이 태그가 snapshot_tag_facts에 있으면 true. 기본 세대는 false."
+    StockSearch:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/StockSearchHit"
+    StockSearchHit:
+      type: object
+      additionalProperties: false
+      required: [id, market, symbol, name, tradeDate, lastClose]
+      properties:
+        id:
+          type: string
+          format: uuid
+        market:
+          $ref: "#/components/schemas/MarketCode"
+        symbol:
+          type: string
+        name:
+          type: string
+        tradeDate:
+          oneOf:
+            - type: string
+              format: date
+            - type: "null"
+        lastClose:
+          oneOf:
+            - $ref: "#/components/schemas/Decimal"
+            - type: "null"
     Stock:
       type: object
       additionalProperties: false
-      required: [id, market, symbol, name, currency, status, quoteDelaySeconds]
+      required: [id, market, symbol, name, currency, status, quoteDelaySeconds, tradeDate, lastClose, previousClose]
       properties:
         id:
           type: string
@@ -1738,10 +1828,24 @@ components:
         quoteDelaySeconds:
           type: integer
           description: "미국 무료 시세는 900."
+        tradeDate:
+          type: ["string", "null"]
+          format: date
+          description: "lastClose의 거래일. 공개 기준일 이전의 최근 확정 일봉이다. 일봉이 없으면 null."
+        lastClose:
+          oneOf:
+            - $ref: "#/components/schemas/Decimal"
+            - type: "null"
+          description: "tradeDate의 종가. 장중 현재가가 아니다."
+        previousClose:
+          oneOf:
+            - $ref: "#/components/schemas/Decimal"
+            - type: "null"
+          description: "lastClose 직전 확정 일봉의 종가. 등락은 lastClose와 이 값으로 계산한다. 직전 일봉이 없으면 null."
     CandleSeries:
       type: object
       additionalProperties: false
-      required: [stockId, symbol, market, interval, priceBasis, candles]
+      required: [stockId, symbol, market, interval, priceBasis, tradeDate, candles]
       properties:
         stockId:
           type: string
@@ -1757,6 +1861,12 @@ components:
           type: string
           enum: [raw]
           description: "TODO: 수정주가."
+        tradeDate:
+          oneOf:
+            - type: string
+              format: date
+            - type: "null"
+          description: "이 시리즈에서 가격의 기준이 되는 마지막 거래일. 공개 기준일을 넘지 않는다. 캔들이 없으면 null."
         candles:
           type: array
           items:
@@ -1801,10 +1911,24 @@ components:
           description: "이 태그를 계산한 tag_definitions.rule_version. 과거 행은 당시 버전을 유지한다."
         explanation:
           type: ["string", "null"]
+        corrected:
+          type: boolean
+          description: "백필이 이 태그를 새 스냅샷으로 바꾼 뒤 true. 없으면 정정 전이다."
         evidence:
           type: object
-          description: "규칙 입력. TODO: 태그별 스키마."
-          additionalProperties: true
+          additionalProperties: false
+          description: "규칙 입력. 허용된 키만 둔다. 없는 키는 생략한다."
+          properties:
+            streakDays:
+              type: ["integer", "null"]
+              description: "연속 일수."
+            streakWeeks:
+              type: ["integer", "null"]
+              description: "연속 주."
+            lastTradeDate:
+              type: ["string", "null"]
+              format: date
+              description: "판정에 쓴 마지막 거래일."
     InvestorFlow:
       type: object
       additionalProperties: false
@@ -1887,10 +2011,12 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Decimal"
             - type: "null"
+          description: "interval 1d면 20일, 1w면 20주 이동평균."
         ma60:
           oneOf:
             - $ref: "#/components/schemas/Decimal"
             - type: "null"
+          description: "interval 1d면 60일, 1w면 60주 이동평균."
         return1d:
           oneOf:
             - $ref: "#/components/schemas/Decimal"
@@ -2163,7 +2289,10 @@ components:
         status:
           type: string
           enum: [pending, completed, failed]
-          description: "사용자는 completed다. 어시스턴트는 pending으로 생긴다."
+          description: |
+            사용자는 completed다. 어시스턴트는 pending으로 생긴다.
+            pending이 60초를 넘기면 GET /v1/chat/sessions/{sessionId}/messages/{messageId}가 failed로 바꾼다.
+            그때 text는 "응답 시간이 초과되었습니다."다.
         text:
           type: string
           description: "pending일 때 빈 문자열일 수 있다."
@@ -2185,6 +2314,7 @@ components:
         - $ref: "#/components/schemas/HypothesisCard"
         - $ref: "#/components/schemas/OrderTicket"
         - $ref: "#/components/schemas/ConfirmPayment"
+        - $ref: "#/components/schemas/StockList"
       discriminator:
         propertyName: type
         mapping:
@@ -2196,6 +2326,7 @@ components:
           HypothesisCard: "#/components/schemas/HypothesisCard"
           OrderTicket: "#/components/schemas/OrderTicket"
           ConfirmPayment: "#/components/schemas/ConfirmPayment"
+          StockList: "#/components/schemas/StockList"
     PriceChart:
       $ref: "./components/PriceChart.schema.json"
     TagList:
@@ -2212,6 +2343,8 @@ components:
       $ref: "./components/OrderTicket.schema.json"
     ConfirmPayment:
       $ref: "./components/ConfirmPayment.schema.json"
+    StockList:
+      $ref: "./components/StockList.schema.json"
     HypothesisPage:
       type: object
       additionalProperties: false

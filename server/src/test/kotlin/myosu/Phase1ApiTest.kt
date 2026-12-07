@@ -172,7 +172,7 @@ class Phase1ApiTest(
         val candles = json(get("/v1/stocks/${samsung.get("id").asText()}/candles?interval=1d&range=1M", access))
         assertEquals("raw", candles.get("priceBasis").asText())
         assertTrue(candles.get("candles").size() > 10)
-        val weekly = json(get("/v1/stocks/${samsung.get("id").asText()}/candles?interval=1w&range=6M", access))
+        val weekly = json(get("/v1/stocks/${samsung.get("id").asText()}/candles?interval=1w&range=1M", access))
         assertTrue(weekly.get("candles").size() < candles.get("candles").size())
         val intraday = get("/v1/stocks/${samsung.get("id").asText()}/candles?interval=1m", access)
         assertEquals(501, intraday.status)

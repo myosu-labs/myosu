@@ -90,6 +90,7 @@ class WatchlistService(
                         position = row.position,
                         lastClose = quote?.close?.toApi(),
                         changePct = changePct(quote?.previous, quote?.close),
+                        tradeDate = quote?.tradeDate,
                     )
                 },
         )
