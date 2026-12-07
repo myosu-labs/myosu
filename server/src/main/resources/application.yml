@@ -1,4 +1,9 @@
 spring:
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/myosu}
     username: ${DB_USERNAME:myosu}
