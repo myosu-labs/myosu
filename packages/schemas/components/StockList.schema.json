@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.myosu.invalid/components/StockList.schema.json",
   "title": "StockList",
-  "description": "스크리너가 고른 종목 id 목록. 가격, 등락, 태그 문구, 개수는 넣지 않는다. 앱이 id로 기존 조회를 한다.",
+  "description": "스크리너가 고른 종목 id 목록. 가격, 등락, 태그 문구, 개수는 넣지 않는다. 앱이 id로 기존 조회를 한다. 서버는 symbol 오름차순으로 고르고 50개를 넘기면 뒤를 버린다.",
   "type": "object",
   "additionalProperties": false,
   "required": ["type", "version", "props"],
