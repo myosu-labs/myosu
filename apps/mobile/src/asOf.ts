@@ -56,6 +56,14 @@ export function earliestDate(values: Array<string | null | undefined>): string |
   return best?.raw ?? null;
 }
 
+export function onOrBeforePublished(value: string, publishedAsOf: string | null | undefined): boolean {
+  if (!publishedAsOf) return true;
+  const date = calendarDate(value);
+  const published = calendarDate(publishedAsOf);
+  if (!date || !published) return true;
+  return dateKey(date) <= dateKey(published);
+}
+
 export function sameCalendarDate(left: string, right: string): boolean {
   const a = calendarDate(left);
   const b = calendarDate(right);

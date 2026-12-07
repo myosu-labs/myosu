@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { asOfCopy, earliestDate, sameCalendarDate } from "./asOf.ts";
+import { asOfCopy, earliestDate, onOrBeforePublished, sameCalendarDate } from "./asOf.ts";
 
 const published = "2026-11-27T07:30:00+09:00";
 
@@ -36,3 +36,8 @@ assert.equal(earliestDate([null, "2026-11-27", "2026-11-25T00:00:00+09:00"]), "2
 assert.equal(earliestDate([undefined, "nope"]), null);
 assert.equal(sameCalendarDate("2026-11-27", "2026-11-27T15:00:00+09:00"), true);
 assert.equal(sameCalendarDate("2026-11-27", "2026-11-26"), false);
+
+assert.equal(onOrBeforePublished("2026-11-27", "2026-11-27T07:30:00Z"), true);
+assert.equal(onOrBeforePublished("2026-11-28", "2026-11-27T07:30:00Z"), false);
+assert.equal(onOrBeforePublished("2026-11-27", "2026-11-26T15:30:00Z"), true);
+assert.equal(onOrBeforePublished("2026-11-27", null), true);

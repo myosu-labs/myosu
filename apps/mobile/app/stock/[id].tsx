@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { AsOfDateLabel } from "../../src/AsOfDateLabel";
 import { ApiError, Candle, Filing, Flow, Home, Stock, TagDetail, addWatchItem, candles, filings, flows, home, removeWatchItem, stock, tags } from "../../src/api";
-import { sameCalendarDate } from "../../src/asOf";
+import { onOrBeforePublished, sameCalendarDate } from "../../src/asOf";
 import { useAuth } from "../../src/auth";
 import { direction, investorLabel, money, quoteChange } from "../../src/format";
 import { IconStar, MiniChart } from "../../src/icons";
@@ -30,6 +30,11 @@ function TagBasis({ tag }: { tag: TagDetail }) {
           {`${evidenceLabels[key] ?? key} ${value == null ? "—" : String(value)}`}
         </T>
       ))}
+      {tag.corrected ? (
+        <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
+          정정된 스냅샷
+        </T>
+      ) : null}
       <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
         {`규칙 버전 ${tag.ruleVersion}`}
       </T>
@@ -92,12 +97,14 @@ export default function StockScreen() {
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : "차트를 불러오지 못했습니다."));
   }, [token, id, range, interval]);
 
-  const last = series[series.length - 1];
-  const previous = series[series.length - 2];
+  const plotted = series.filter((row) => onOrBeforePublished(row.date, watch?.asOf));
+  const last = plotted[plotted.length - 1];
+  const previous = plotted[plotted.length - 2];
   const pct = last && previous && Number(previous.close) !== 0 ? String((Number(last.close) - Number(previous.close)) / Number(previous.close)) : null;
   const tone = direction(pct);
-  const latestFlowDate = flowItems[flowItems.length - 1]?.tradeDate;
-  const dayFlows = flowItems.filter((item) => item.tradeDate === latestFlowDate);
+  const visibleFlows = flowItems.filter((item) => onOrBeforePublished(item.tradeDate, watch?.asOf));
+  const latestFlowDate = visibleFlows[visibleFlows.length - 1]?.tradeDate;
+  const dayFlows = visibleFlows.filter((item) => item.tradeDate === latestFlowDate);
   const maxFlow = Math.max(...dayFlows.map((item) => Math.abs(Number(item.netAmount))), 1);
   const watched = watch?.items.some((item) => item.stockId === id) ?? false;
   const selectedTag = tagItems.find((tag) => tag.tagCode === openTag) ?? null;
@@ -146,7 +153,14 @@ export default function StockScreen() {
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: px("--chip-gap"), marginTop: px("--space-2") }}>
               {tagItems.map((tag) => (
-                <Chip key={tag.tagCode} label={tag.label} selected={openTag === tag.tagCode} onPress={() => setOpenTag(tag.tagCode)} />
+                <View key={tag.tagCode} style={{ flexDirection: "row", alignItems: "center", gap: px("--space-1") }}>
+                  <Chip label={tag.label} selected={openTag === tag.tagCode} onPress={() => setOpenTag(tag.tagCode)} />
+                  {tag.corrected ? (
+                    <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
+                      정정
+                    </T>
+                  ) : null}
+                </View>
               ))}
               {tagDate && (!last || !sameCalendarDate(tagDate, last.date)) ? (
                 <AsOfDateLabel date={tagDate} publishedAsOf={watch?.asOf} align="start" />
@@ -159,6 +173,12 @@ export default function StockScreen() {
               </T>
             </Pressable>
           </>
+        ) : null}
+        {header && !loading && plotted.length === 0 ? (
+          <View style={{ marginTop: px("--space-3") }}>
+            <AsOfDateLabel date={watch?.asOf} publishedAsOf={watch?.asOf} align="start" />
+            <Empty title="이 기간의 확정 캔들이 없습니다" body="공개 기준일보다 뒤는 잘리고, 남은 캔들이 없으면 차트를 그리지 않습니다." />
+          </View>
         ) : null}
       </View>
       <View style={{ paddingHorizontal: px("--phone-body-pad-x"), paddingVertical: px("--space-3") }}>
@@ -174,7 +194,7 @@ export default function StockScreen() {
       </View>
       <View style={{ paddingHorizontal: px("--chart-padding-x") }}>
         <MiniChart
-          rows={series.map((row) => ({
+          rows={plotted.map((row) => ({
             date: row.date,
             open: Number(row.open),
             high: Number(row.high),
