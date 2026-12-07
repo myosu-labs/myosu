@@ -10,6 +10,7 @@
   "exclude": [
     "src/asOf.check.ts",
     "src/format.check.ts",
-    "src/specs.check.ts"
+    "src/specs.check.ts",
+    "src/stockId.check.ts"
   ]
 }

@@ -10,6 +10,16 @@ export class ApiError extends Error {
 }
 
 const baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
+const stockIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isStockId(id: string): boolean {
+  return stockIdPattern.test(id);
+}
+
+export function requireStockId(id: string): string {
+  if (!isStockId(id)) throw new ApiError(422, "validation", "종목 id는 UUID입니다.");
+  return id;
+}
 
 type Refresh = () => Promise<string | null>;
 let refresh: Refresh | null = null;
@@ -407,7 +417,7 @@ export async function stockBySymbol(token: string, market: string, symbol: strin
 }
 
 export async function stock(token: string, id: string): Promise<Stock> {
-  const body = await request(`/v1/stocks/${id}`, { method: "GET" }, token, true);
+  const body = await request(`/v1/stocks/${requireStockId(id)}`, { method: "GET" }, token, true);
   return parseStock(body);
 }
 
@@ -445,7 +455,7 @@ export async function candles(
   range = "3M",
   interval: "1d" | "1w" = "1d",
 ): Promise<{ rows: Candle[]; tradeDate: string | null }> {
-  const body = await request(`/v1/stocks/${id}/candles?interval=${interval}&range=${range}`, { method: "GET" }, token, true);
+  const body = await request(`/v1/stocks/${requireStockId(id)}/candles?interval=${interval}&range=${range}`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   const rows = records(body.candles).map((row) => ({
     date: requiredString(row, "date"),
@@ -458,7 +468,7 @@ export async function candles(
 }
 
 export async function tags(token: string, id: string): Promise<TagList> {
-  const body = await request(`/v1/stocks/${id}/tags`, { method: "GET" }, token, true);
+  const body = await request(`/v1/stocks/${requireStockId(id)}/tags`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   return {
     tradeDate: requiredString(body, "tradeDate"),
@@ -486,7 +496,7 @@ function parseEvidence(value: unknown): TagEvidence {
 }
 
 export async function flows(token: string, id: string): Promise<Flow[]> {
-  const body = await request(`/v1/stocks/${id}/investor-flows`, { method: "GET" }, token, true);
+  const body = await request(`/v1/stocks/${requireStockId(id)}/investor-flows`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   return records(body.items).map((item) => ({
     tradeDate: requiredString(item, "tradeDate"),
@@ -496,7 +506,7 @@ export async function flows(token: string, id: string): Promise<Flow[]> {
 }
 
 export async function filings(token: string, id: string): Promise<Filing[]> {
-  const body = await request(`/v1/stocks/${id}/filings`, { method: "GET" }, token, true);
+  const body = await request(`/v1/stocks/${requireStockId(id)}/filings`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   return records(body.items).map((item) => ({
     title: requiredString(item, "title"),
@@ -505,7 +515,7 @@ export async function filings(token: string, id: string): Promise<Filing[]> {
 }
 
 export async function indicators(token: string, id: string, interval: "1d" | "1w" = "1d"): Promise<Indicator | null> {
-  const body = await request(`/v1/stocks/${id}/indicators?interval=${interval}`, { method: "GET" }, token, true);
+  const body = await request(`/v1/stocks/${requireStockId(id)}/indicators?interval=${interval}`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   const rows = records(body.items);
   const last = rows[rows.length - 1];
