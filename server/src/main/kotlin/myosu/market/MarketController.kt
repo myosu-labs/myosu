@@ -11,6 +11,7 @@ import myosu.api.RotationBody
 import myosu.api.SectorDetailBody
 import myosu.api.SectorMemberPageBody
 import myosu.api.StockBody
+import myosu.api.StockSearchBody
 import myosu.api.TagChipPageBody
 import myosu.api.TagListBody
 import myosu.api.ThemeDetailBody
@@ -44,6 +45,7 @@ class MarketController(
         val tags = reads.newTags(null)
         return HomeBody(
             asOf = reads.asOf(),
+            tradeDate = reads.asOfDate(),
             marketSummary = reads.marketSummary(),
             watchlist = watchlists.primary(authentication.userId()),
             newTags = tags.items,
@@ -82,6 +84,11 @@ class MarketController(
         @PathVariable market: String,
         @PathVariable symbol: String,
     ): StockBody = reads.stockBySymbol(requireMarket(market), symbol)
+
+    @GetMapping("/v1/stocks/search")
+    fun search(
+        @RequestParam q: String,
+    ): StockSearchBody = reads.search(q)
 
     @GetMapping("/v1/stocks/{stockId}")
     fun stock(
@@ -128,7 +135,8 @@ class MarketController(
         @PathVariable stockId: String,
         @RequestParam(required = false) from: String?,
         @RequestParam(required = false) to: String?,
-    ): IndicatorListBody = reads.indicators(parseUuid(stockId), parseDate(from, "from"), parseDate(to, "to"))
+        @RequestParam(required = false) interval: String?,
+    ): IndicatorListBody = reads.indicators(parseUuid(stockId), parseDate(from, "from"), parseDate(to, "to"), interval ?: "1d")
 
     @GetMapping("/v1/themes")
     fun themes(
