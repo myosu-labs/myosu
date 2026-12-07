@@ -1,5 +1,6 @@
 package myosu.market
 
+import myosu.snapshot.PublishPointerStore
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
@@ -19,6 +20,7 @@ import java.util.UUID
 class MockMarketSeeder(
     private val jdbc: NamedParameterJdbcTemplate,
     private val passwords: PasswordEncoder,
+    private val pointer: PublishPointerStore,
 ) {
     @Transactional
     fun seedIfEmpty() {
@@ -45,6 +47,7 @@ class MockMarketSeeder(
         insertMacro(days.takeLast(10))
         insertFx(days.takeLast(10))
         insertDemoUserIfMissing()
+        pointer.ensureSeedPublished(LAST)
     }
 
     private fun insertDemoUserIfMissing() {
