@@ -33,6 +33,7 @@ import myosu.common.changePct
 import myosu.common.parseUuid
 import myosu.common.toApi
 import myosu.common.windowStart
+import myosu.snapshot.PublishedAsOf
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Component
@@ -78,21 +79,17 @@ class MarketReadStore(
             jdbc.query(
                 """
                 select max(ts) as ts from (
-                    select max(ingested_at) as ts from daily_candles
-                    union all select max(ingested_at) from macro_daily
-                    union all select max(ingested_at) from fx_rates
+                    select max(ingested_at) as ts from daily_candles where bucket <= :published
+                    union all select max(ingested_at) from macro_daily where bucket <= :published
+                    union all select max(ingested_at) from fx_rates where rate_date <= :published
                 ) stamps
                 """.trimIndent(),
-                MapSqlParameterSource(),
+                publishedParams(),
             ) { rs, _ -> rs.timeOrNull("ts") }
         return rows.firstOrNull() ?: OffsetDateTime.now(clock)
     }
 
-    fun asOfDate(): LocalDate =
-        jdbc
-            .query("select max(bucket) as bucket from daily_candles", MapSqlParameterSource()) { rs, _ ->
-                rs.getObject("bucket", LocalDate::class.java)
-            }.firstOrNull() ?: LocalDate.now(clock)
+    fun asOfDate(): LocalDate = publishedDate()
 
     fun marketSummary(): List<MarketSummaryCardBody> {
         val cards =
@@ -103,7 +100,7 @@ class MarketReadStore(
                     from macro_assets a
                     join lateral (
                         select value, bucket from macro_daily
-                        where asset_code = a.code
+                        where asset_code = a.code and bucket <= :published
                         order by bucket desc
                         limit 1
                     ) d on true
@@ -116,7 +113,7 @@ class MarketReadStore(
                     where a.source is not null
                     order by a.code
                     """.trimIndent(),
-                    MapSqlParameterSource(),
+                    publishedParams(),
                 ) { rs, _ ->
                     val value = rs.decimal("value")
                     MarketSummaryCardBody(rs.getString("code"), rs.getString("name"), value?.toApi(), changePct(rs.decimal("prev"), value))
@@ -131,11 +128,11 @@ class MarketReadStore(
                         order by p.rate_date desc limit 1
                     ) as prev
                     from fx_rates f
-                    where f.pair = 'USDKRW'
+                    where f.pair = 'USDKRW' and f.rate_date <= :published
                     order by f.rate_date desc
                     limit 1
                     """.trimIndent(),
-                    MapSqlParameterSource(),
+                    publishedParams(),
                 ) { rs, _ ->
                     val value = rs.decimal("rate")
                     MarketSummaryCardBody("USDKRW", "원/달러", value?.toApi(), changePct(rs.decimal("prev"), value))
@@ -156,9 +153,12 @@ class MarketReadStore(
                 ) as prev
                 from daily_candles c
                 where c.stock_id in (:ids)
-                  and c.bucket = (select max(bucket) from daily_candles x where x.stock_id = c.stock_id)
+                  and c.bucket = (
+                    select max(bucket) from daily_candles x
+                    where x.stock_id = c.stock_id and x.bucket <= :published
+                  )
                 """.trimIndent(),
-                MapSqlParameterSource("ids", ids.toList()),
+                publishedParams().addValue("ids", ids.toList()),
             ) { rs, _ ->
                 rs.uuid("stock_id") to CloseQuote(rs.decimal("close")!!, rs.decimal("prev"))
             }.toMap()
@@ -198,7 +198,7 @@ class MarketReadStore(
         ) > 0
 
     fun newTags(cursor: String?): TagChipPageBody {
-        val params = MapSqlParameterSource("limit", PAGE + 1)
+        val params = publishedParams().addValue("limit", PAGE + 1)
         val cursorSql =
             if (cursor == null) {
                 ""
@@ -211,7 +211,7 @@ class MarketReadStore(
             jdbc.query(
                 """
                 with bounds as (
-                    select max(trade_date) as latest from stock_daily_tags
+                    select max(trade_date) as latest from stock_daily_tags where trade_date <= :published
                 ),
                 previous as (
                     select max(t.trade_date) as trade_date
@@ -261,8 +261,8 @@ class MarketReadStore(
         val end =
             jdbc
                 .query(
-                    "select max(bucket) as bucket from daily_candles where stock_id = :id",
-                    MapSqlParameterSource("id", stockId),
+                    "select max(bucket) as bucket from daily_candles where stock_id = :id and bucket <= :published",
+                    publishedParams().addValue("id", stockId),
                 ) { rs, _ -> rs.getObject("bucket", LocalDate::class.java) }
                 .firstOrNull()
         if (end == null) {
@@ -288,7 +288,8 @@ class MarketReadStore(
         requested: LocalDate?,
     ): TagListBody {
         stock(stockId)
-        val date = requested ?: latestTagDate(stockId) ?: asOfDate()
+        val bound = publishedDate()
+        val date = (requested ?: latestTagDate(stockId) ?: bound).let { if (it.isAfter(bound)) bound else it }
         val items =
             jdbc.query(
                 """
@@ -321,15 +322,15 @@ class MarketReadStore(
     ): FlowListBody {
         stock(stockId)
         if (from != null && to != null && from.isAfter(to)) throw ApiException.validation("기간이 올바르지 않습니다.")
-        val params = MapSqlParameterSource("id", stockId)
-        val filters = mutableListOf("stock_id = :id")
+        val params = publishedParams().addValue("id", stockId)
+        val filters = mutableListOf("stock_id = :id", "trade_date <= :published")
         if (from != null) {
             filters.add("trade_date >= :from")
             params.addValue("from", from)
         }
         if (to != null) {
             filters.add("trade_date <= :to")
-            params.addValue("to", to)
+            params.addValue("to", cap(to))
         }
         if (from == null && to == null) {
             filters.add(
@@ -338,7 +339,7 @@ class MarketReadStore(
                     select min(d) from (
                         select distinct trade_date as d
                         from investor_flows
-                        where stock_id = :id
+                        where stock_id = :id and trade_date <= :published
                         order by d desc
                         limit 20
                     ) recent
@@ -375,7 +376,11 @@ class MarketReadStore(
         cursor: String?,
     ): FilingPageBody {
         stock(stockId)
-        val params = MapSqlParameterSource("id", stockId).addValue("limit", PAGE + 1)
+        val params =
+            publishedParams()
+                .addValue("id", stockId)
+                .addValue("limit", PAGE + 1)
+                .addValue("publishedEnd", publishedDate().plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC))
         val cursorSql =
             if (cursor == null) {
                 ""
@@ -396,6 +401,7 @@ class MarketReadStore(
                 select id, stock_id, source, source_filing_id, form_type, title, filed_at, url, summary
                 from filings
                 where stock_id = :id
+                  and filed_at < :publishedEnd
                 $cursorSql
                 order by filed_at desc, id desc
                 limit :limit
@@ -411,9 +417,11 @@ class MarketReadStore(
         one(
             """
             select id, stock_id, source, source_filing_id, form_type, title, filed_at, url, summary
-            from filings where id = :id
+            from filings where id = :id and filed_at < :publishedEnd
             """.trimIndent(),
-            MapSqlParameterSource("id", id),
+            publishedParams()
+                .addValue("id", id)
+                .addValue("publishedEnd", publishedDate().plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC)),
             filingMapper(),
         ) ?: throw ApiException.notFound()
 
@@ -424,15 +432,15 @@ class MarketReadStore(
     ): IndicatorListBody {
         stock(stockId)
         if (from != null && to != null && from.isAfter(to)) throw ApiException.validation("기간이 올바르지 않습니다.")
-        val params = MapSqlParameterSource("id", stockId)
-        val filters = mutableListOf("stock_id = :id")
+        val params = publishedParams().addValue("id", stockId)
+        val filters = mutableListOf("stock_id = :id", "trade_date <= :published")
         if (from != null) {
             filters.add("trade_date >= :from")
             params.addValue("from", from)
         }
         if (to != null) {
             filters.add("trade_date <= :to")
-            params.addValue("to", to)
+            params.addValue("to", cap(to))
         }
         if (from == null && to == null) {
             filters.add(
@@ -440,7 +448,8 @@ class MarketReadStore(
                 trade_date >= (
                     select min(d) from (
                         select distinct trade_date as d from daily_indicators
-                        where stock_id = :id order by d desc limit 20
+                        where stock_id = :id and trade_date <= :published
+                        order by d desc limit 20
                     ) recent
                 )
                 """.trimIndent(),
@@ -552,11 +561,12 @@ class MarketReadStore(
                 where m.universe = :universe
                   and s.status = 'active'
                   and m.trade_date = (
-                    select max(trade_date) from sector_daily_metrics where universe = :universe
+                    select max(trade_date) from sector_daily_metrics
+                    where universe = :universe and trade_date <= :published
                   )
                 order by s.name
                 """.trimIndent(),
-                MapSqlParameterSource("universe", universe),
+                publishedParams().addValue("universe", universe),
             ) { rs, _ ->
                 RotationPointBody(
                     sectorId = rs.uuid("id"),
@@ -592,13 +602,13 @@ class MarketReadStore(
                 left join lateral (
                     select trade_date, member_count, quadrant, rs_ratio, rs_momentum, benchmark_code
                     from sector_daily_metrics
-                    where sector_id = s.id
+                    where sector_id = s.id and trade_date <= :published
                     order by trade_date desc, universe
                     limit 1
                 ) m on true
                 where s.id = :id and s.status = 'active'
                 """.trimIndent(),
-                MapSqlParameterSource("id", id),
+                publishedParams().addValue("id", id),
             ) { rs ->
                 SectorDetailBody(
                     id = rs.uuid("id"),
@@ -690,26 +700,35 @@ class MarketReadStore(
     private fun latestThemeDate(market: String): LocalDate? =
         jdbc
             .query(
-                "select max(trade_date) as trade_date from theme_daily_metrics where universe = :market",
-                MapSqlParameterSource("market", market),
+                "select max(trade_date) as trade_date from theme_daily_metrics where universe = :market and trade_date <= :published",
+                publishedParams().addValue("market", market),
             ) { rs, _ -> rs.dateOrNull("trade_date") }
             .firstOrNull()
 
     private fun latestThemeDateFor(id: UUID): LocalDate? =
         jdbc
             .query(
-                "select max(trade_date) as trade_date from theme_daily_metrics where theme_id = :id",
-                MapSqlParameterSource("id", id),
+                "select max(trade_date) as trade_date from theme_daily_metrics where theme_id = :id and trade_date <= :published",
+                publishedParams().addValue("id", id),
             ) { rs, _ -> rs.dateOrNull("trade_date") }
             .firstOrNull()
 
     private fun latestTagDate(stockId: UUID): LocalDate? =
         jdbc
             .query(
-                "select max(trade_date) as trade_date from stock_daily_tags where stock_id = :id",
-                MapSqlParameterSource("id", stockId),
+                "select max(trade_date) as trade_date from stock_daily_tags where stock_id = :id and trade_date <= :published",
+                publishedParams().addValue("id", stockId),
             ) { rs, _ -> rs.dateOrNull("trade_date") }
             .firstOrNull()
+
+    private fun publishedDate(): LocalDate = PublishedAsOf.current().asOfDate
+
+    private fun publishedParams(): MapSqlParameterSource = MapSqlParameterSource("published", publishedDate())
+
+    private fun cap(date: LocalDate): LocalDate {
+        val bound = publishedDate()
+        return if (date.isAfter(bound)) bound else date
+    }
 
     private fun themeExists(id: UUID): Boolean = count("select count(*) from themes where id = :id and status = 'active'", id) > 0
 

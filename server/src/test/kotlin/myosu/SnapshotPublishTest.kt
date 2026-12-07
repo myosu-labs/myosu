@@ -1,0 +1,139 @@
+package myosu
+
+import myosu.market.MockMarketSeeder
+import myosu.snapshot.BatchSteps
+import myosu.snapshot.PublishPointerStore
+import myosu.snapshot.SnapshotNotReady
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.springframework.batch.core.Job
+import org.springframework.batch.core.JobParametersBuilder
+import org.springframework.batch.core.launch.JobLauncher
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import java.time.LocalDate
+import java.util.UUID
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class SnapshotPublishTest(
+    @Autowired private val mvc: MockMvc,
+    @Autowired private val jdbc: JdbcTemplate,
+    @Autowired private val pointer: PublishPointerStore,
+    @Autowired private val launcher: JobLauncher,
+    @Autowired @Qualifier("dailySnapshotJob") private val job: Job,
+) {
+    @Test
+    fun `rows dated after the pointer stay invisible`() {
+        val before = pointer.current()
+        assertEquals(MockMarketSeeder.LAST, before.asOfDate)
+        jdbc.update(
+            """
+            insert into daily_candles
+                (stock_id, bucket, open, high, low, close, volume, amount, price_basis, source, ingested_at)
+            select id, date '2026-12-01', 1, 1, 1, 9, 1, 1, 'raw', 'mock', now()
+            from stocks where symbol = '005930'
+            """.trimIndent(),
+        )
+        try {
+            val access = token()
+            val home =
+                mvc
+                    .perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .get(
+                                "/v1/home",
+                            ).header("Authorization", "Bearer $access"),
+                    ).andReturn()
+            assertTrue(home.response.contentAsString.contains("2026-11-27T07:30"))
+            assertFalse(home.response.contentAsString.contains("2026-12-01"))
+            val id =
+                jdbc.queryForObject(
+                    "select id from stocks where symbol = '005930'",
+                    UUID::class.java,
+                )
+            val candles =
+                mvc
+                    .perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .get("/v1/stocks/$id/candles")
+                            .param("interval", "1d")
+                            .param("range", "1D")
+                            .header("Authorization", "Bearer $access"),
+                    ).andReturn()
+            assertFalse(candles.response.contentAsString.contains("2026-12-01"))
+            assertEquals(before, pointer.current())
+        } finally {
+            jdbc.update("delete from daily_candles where bucket = date '2026-12-01'")
+        }
+    }
+
+    @Test
+    fun `publish waits until every stage has succeeded`() {
+        val before = pointer.current()
+        val asOf = LocalDate.of(2026, 11, 28)
+        try {
+            val version = pointer.begin(asOf)
+            pointer.mark(asOf, version, BatchSteps.PRICES, "succeeded", 1)
+            assertThrows(SnapshotNotReady::class.java) { pointer.publish(asOf, version) }
+            assertEquals(before, pointer.current())
+            BatchSteps.required.forEach { step ->
+                pointer.mark(asOf, version, step, "succeeded", 1)
+            }
+            pointer.publish(asOf, version)
+            assertEquals(asOf, pointer.current().asOfDate)
+            assertEquals(version, pointer.current().version)
+        } finally {
+            pointer.ensureSeedPublished(MockMarketSeeder.LAST)
+        }
+    }
+
+    @Test
+    fun `the batch job moves the pointer in one publish step`() {
+        val asOf = LocalDate.of(2026, 11, 30)
+        val params =
+            JobParametersBuilder()
+                .addLocalDate("asOf", asOf)
+                .addString("runId", UUID.randomUUID().toString())
+                .toJobParameters()
+        val execution = launcher.run(job, params)
+        try {
+            assertEquals("COMPLETED", execution.exitStatus.exitCode)
+            assertEquals(asOf, pointer.current().asOfDate)
+            val stages =
+                jdbc.queryForObject(
+                    "select count(*) from batch_step_results where as_of_date = ? and status = 'succeeded'",
+                    Int::class.java,
+                    asOf,
+                )
+            assertEquals(BatchSteps.required.size, stages)
+        } finally {
+            pointer.ensureSeedPublished(MockMarketSeeder.LAST)
+        }
+    }
+
+    private fun token(): String {
+        val email = "snap-${UUID.randomUUID()}@example.com"
+        val body = """{"email":"$email","password":"password12","displayName":"스냅"}"""
+        val created =
+            mvc
+                .perform(post("/v1/auth/signups").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andReturn()
+        val tree =
+            com.fasterxml.jackson.databind
+                .ObjectMapper()
+                .readTree(created.response.contentAsString)
+        return tree.get("accessToken").asText()
+    }
+}
