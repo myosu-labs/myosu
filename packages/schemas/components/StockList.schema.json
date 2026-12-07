@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.myosu.invalid/components/StockList.schema.json",
+  "title": "StockList",
+  "description": "스크리너가 고른 종목 id 목록. 가격, 등락, 태그 문구, 개수는 넣지 않는다. 앱이 id로 기존 조회를 한다. 서버는 symbol 오름차순으로 고르고 50개를 넘기면 뒤를 버린다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "version", "props"],
+  "properties": {
+    "type": {
+      "const": "StockList"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "description": "스키마 버전. 앱이 이 값을 모르면 카드를 그리지 않고 본문만 보여 준다."
+    },
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stockIds"],
+      "properties": {
+        "stockIds": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "description": "stocks.id. 국내 종목만."
+          }
+        }
+      }
+    }
+  }
+}
