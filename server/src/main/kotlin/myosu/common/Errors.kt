@@ -11,6 +11,8 @@ import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+import org.springframework.web.servlet.NoHandlerFoundException
+import org.springframework.web.servlet.resource.NoResourceFoundException
 
 data class ErrorBody(
     val code: String,
@@ -73,6 +75,11 @@ class ApiExceptionHandler {
         ResponseEntity
             .status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
             .body(ErrorBody("unsupported_media_type", "Content-Type이 올바르지 않습니다."))
+
+    @ExceptionHandler(NoResourceFoundException::class, NoHandlerFoundException::class)
+    fun missing(): ResponseEntity<ErrorBody> = ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound())
+
+    private fun notFound() = ErrorBody("not_found", "찾을 수 없습니다.")
 
     @ExceptionHandler(Exception::class)
     fun unexpected(ex: Exception): ResponseEntity<ErrorBody> {

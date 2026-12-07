@@ -28,6 +28,7 @@ class MockMarketSeeder(
         val count = jdbc.queryForObject("select count(*) from stocks", emptyMap<String, Any>(), Int::class.java) ?: 0
         if (count > 0) {
             insertDemoUserIfMissing()
+            ensureCorrectedShipTag()
             return
         }
         val days = businessDays(LocalDate.of(2025, 10, 6), LAST)
@@ -51,6 +52,66 @@ class MockMarketSeeder(
         insertFx(days.takeLast(10))
         insertDemoUserIfMissing()
         pointer.ensureSeedPublished(LAST)
+        ensureCorrectedShipTag()
+    }
+
+    private fun ensureCorrectedShipTag() {
+        val evidence = """{"streakDays":5,"lastTradeDate":"2026-11-27"}"""
+        val explanation = "외국인 순매수가 5거래일 연속입니다. 이 문장은 정정된 스냅샷의 사실만 말합니다."
+        jdbc.update(
+            """
+            insert into stock_daily_tags (stock_id, trade_date, tag_code, rule_version, evidence, computed_at)
+            values (:stock, :date, 'foreign_net_buy_5d', 1, cast(:evidence as jsonb), :at)
+            on conflict (stock_id, trade_date, tag_code) do nothing
+            """.trimIndent(),
+            mapOf("stock" to SHIP, "date" to LAST, "evidence" to evidence, "at" to AT),
+        )
+        jdbc.update(
+            """
+            insert into tag_explanations
+                (id, stock_id, tag_code, input_hash, explanation, model, valid_from, valid_to, created_at)
+            values (:id, :stock, 'foreign_net_buy_5d', :hash, :explanation, 'mock', :date, null, :at)
+            on conflict (stock_id, tag_code, input_hash) do nothing
+            """.trimIndent(),
+            mapOf(
+                "id" to UUID.randomUUID(),
+                "stock" to SHIP,
+                "hash" to "foreign_net_buy_5d:$evidence",
+                "explanation" to explanation,
+                "date" to LAST,
+                "at" to AT,
+            ),
+        )
+        jdbc.update(
+            """
+            insert into snapshot_generations (as_of_date, snapshot_version, status, corrected, created_at)
+            values (:date, 2, 'published', true, :at)
+            on conflict (as_of_date, snapshot_version) do nothing
+            """.trimIndent(),
+            mapOf("date" to LAST, "at" to AT),
+        )
+        jdbc.update(
+            """
+            insert into snapshot_tag_facts (
+                as_of_date, snapshot_version, stock_id, tag_code, trade_date,
+                label, explanation, rule_version, evidence, corrected
+            )
+            values (
+                :date, 2, :stock, 'foreign_net_buy_5d', :date,
+                '외국인 5일 연속 순매수', :explanation, 1, cast(:evidence as jsonb), true
+            )
+            on conflict (as_of_date, snapshot_version, stock_id, tag_code, trade_date) do nothing
+            """.trimIndent(),
+            mapOf("date" to LAST, "stock" to SHIP, "explanation" to explanation, "evidence" to evidence),
+        )
+        jdbc.update(
+            """
+            update published_pointer
+            set snapshot_version = 2
+            where id = 1 and as_of_date = :date and snapshot_version = 1
+            """.trimIndent(),
+            mapOf("date" to LAST),
+        )
     }
 
     private fun insertDemoUserIfMissing() {

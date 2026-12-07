@@ -407,7 +407,11 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          $ref: "#/components/responses/Error"
+          description: "stockId가 UUID가 아니거나 그 id의 종목이 없다. code는 not_found다. 티커는 /v1/markets/{market}/stocks/{symbol}이다."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /v1/stocks/{stockId}/candles:
     get:
       tags: [Stocks]
@@ -1402,6 +1406,10 @@ components:
       name: stockId
       in: path
       required: true
+      description: |
+        stocks.id. UUID다.
+        GET /v1/stocks/{stockId}는 UUID만 매칭한다. 티커처럼 UUID가 아니면 라우트가 없고 404 not_found다.
+        /candles, /tags, /indicators처럼 한 단계 더 있는 경로는 매칭되고, UUID가 아니면 422 validation이다.
       schema:
         type: string
         format: uuid
@@ -1409,6 +1417,7 @@ components:
       name: watchlistId
       in: path
       required: true
+      description: "watchlists.id. UUID가 아니면 422 validation이다."
       schema:
         type: string
         format: uuid
@@ -1416,6 +1425,7 @@ components:
       name: themeId
       in: path
       required: true
+      description: "themes.id. UUID가 아니면 422 validation이다."
       schema:
         type: string
         format: uuid
@@ -1423,6 +1433,7 @@ components:
       name: sectorId
       in: path
       required: true
+      description: "sectors.id. UUID가 아니면 422 validation이다."
       schema:
         type: string
         format: uuid
@@ -1430,6 +1441,7 @@ components:
       name: sessionId
       in: path
       required: true
+      description: "chat_sessions.id. UUID가 아니면 422 validation이다."
       schema:
         type: string
         format: uuid
@@ -1437,6 +1449,7 @@ components:
       name: messageId
       in: path
       required: true
+      description: "chat_messages.id. UUID가 아니면 422 validation이다."
       schema:
         type: string
         format: uuid
@@ -1518,7 +1531,9 @@ components:
             - conflict
             - not_confirmed
             - interval_not_on_main_api
-          description: "unauthenticated는 401, forbidden은 403, not_found는 404, validation과 not_confirmed는 422, conflict는 409, interval_not_on_main_api는 501."
+          description: |
+            unauthenticated는 401, forbidden은 403, not_found는 404, validation과 not_confirmed는 422, conflict는 409, interval_not_on_main_api는 501.
+            매칭되는 라우트가 없으면 404 not_found다. 라우트는 맞는데 경로의 UUID 형식이 아니면 422 validation이다. 500이 아니다.
         message:
           type: string
     Decimal:
