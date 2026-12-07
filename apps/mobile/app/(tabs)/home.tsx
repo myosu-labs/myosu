@@ -1,8 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { AsOfDateLabel } from "../../src/AsOfDateLabel";
-import { ApiError, candles, Home, home, tags } from "../../src/api";
+import { ApiError, candles, Home, home, logout, tags } from "../../src/api";
 import { earliestDate } from "../../src/asOf";
 import { useAuth } from "../../src/auth";
 import { direction, marketChange, money, quoteChange } from "../../src/format";
@@ -13,7 +13,7 @@ import { BrandHeader, Card, ChangeText, Chip, Empty, ErrorText, Phone, SectionRo
 type Extra = { closes: number[]; labels: string[] };
 
 export default function HomeScreen() {
-  const { token } = useAuth();
+  const { token, signOut } = useAuth();
   const [data, setData] = useState<Home | null>(null);
   const [extra, setExtra] = useState<Record<string, Extra>>({});
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +37,18 @@ export default function HomeScreen() {
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : "홈을 불러오지 못했습니다."))
       .finally(() => setLoading(false));
   }, [token]);
+
+  async function leave() {
+    if (token) {
+      try {
+        await logout(token);
+      } catch {
+        // The server session may already be gone. The phone still drops its copy.
+      }
+    }
+    signOut();
+    router.replace("/login");
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -136,6 +148,11 @@ export default function HomeScreen() {
             </View>
           </>
         ) : null}
+        <Pressable onPress={() => void leave()} style={{ marginTop: px("--space-8"), marginBottom: px("--space-4") }}>
+          <T size={px("--font-size-body-md")} weight={600} color={css["--text-brand"]}>
+            로그아웃
+          </T>
+        </Pressable>
       </View>
     </Phone>
   );
