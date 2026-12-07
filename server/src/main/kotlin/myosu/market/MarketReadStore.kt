@@ -17,6 +17,8 @@ import myosu.api.SectorDetailBody
 import myosu.api.SectorMemberBody
 import myosu.api.SectorMemberPageBody
 import myosu.api.StockBody
+import myosu.api.StockSearchBody
+import myosu.api.StockSearchHitBody
 import myosu.api.TagChipBody
 import myosu.api.TagChipPageBody
 import myosu.api.TagDetailBody
@@ -291,7 +293,7 @@ class MarketReadStore(
                 ) { rs, _ -> rs.getObject("bucket", LocalDate::class.java) }
                 .firstOrNull()
         if (end == null) {
-            return CandleSeriesBody(stock.id, stock.symbol, stock.market, interval, "raw", emptyList())
+            return CandleSeriesBody(stock.id, stock.symbol, stock.market, interval, "raw", null, emptyList())
         }
         val rows =
             jdbc.query(
@@ -305,7 +307,15 @@ class MarketReadStore(
                 candleMapper(),
             )
         val series = if (interval == "1w") weekly(rows) else rows
-        return CandleSeriesBody(stock.id, stock.symbol, stock.market, interval, "raw", series.map { it.toBody() })
+        return CandleSeriesBody(
+            stock.id,
+            stock.symbol,
+            stock.market,
+            interval,
+            "raw",
+            series.lastOrNull()?.date,
+            series.map { it.toBody() },
+        )
     }
 
     fun tags(
@@ -459,8 +469,11 @@ class MarketReadStore(
         stockId: UUID,
         from: LocalDate?,
         to: LocalDate?,
+        interval: String,
     ): IndicatorListBody {
         stock(stockId)
+        if (interval !in setOf("1d", "1w")) throw ApiException.validation("interval은 1d 또는 1w입니다.")
+        if (interval == "1w") return weeklyIndicators(stockId, from, to)
         if (from != null && to != null && from.isAfter(to)) throw ApiException.validation("기간이 올바르지 않습니다.")
         val params = publishedParams().addValue("id", stockId)
         val filters = mutableListOf("stock_id = :id", "trade_date <= :published")
@@ -817,8 +830,114 @@ class MarketReadStore(
 
     private fun evidence(raw: String?): Map<String, Any?> {
         if (raw.isNullOrBlank()) return emptyMap()
-        return mapper.readValue(raw, object : TypeReference<Map<String, Any?>>() {})
+        val parsed: Map<String, Any?> = mapper.readValue(raw, object : TypeReference<Map<String, Any?>>() {})
+        return parsed.filterKeys { it in evidenceKeys }
     }
+
+    fun search(query: String): StockSearchBody {
+        val q = query.trim()
+        if (q.isEmpty() || q.length > 40 || q.any { it == '%' || it == '_' }) {
+            throw ApiException.validation("검색어가 올바르지 않습니다.")
+        }
+        val rows =
+            jdbc.query(
+                """
+                select s.id, s.market_code, s.symbol, s.name
+                from stocks s
+                where s.status = 'listed'
+                  and (upper(s.symbol) = upper(:q) or s.name = :q or s.name like :like)
+                order by case
+                    when upper(s.symbol) = upper(:q) then 0
+                    when s.name = :q then 1
+                    else 2
+                end, s.symbol
+                limit 20
+                """.trimIndent(),
+                publishedParams().addValue("q", q).addValue("like", "%$q%"),
+            ) { rs, _ ->
+                StockBody(
+                    id = rs.uuid("id"),
+                    market = rs.getString("market_code"),
+                    symbol = rs.getString("symbol"),
+                    name = rs.getString("name"),
+                    currency = "",
+                    status = "listed",
+                    quoteDelaySeconds = 0,
+                )
+            }
+        val quotes = quotes(rows.map { it.id })
+        return StockSearchBody(
+            rows.map { row ->
+                val quote = quotes[row.id]
+                StockSearchHitBody(
+                    id = row.id,
+                    market = row.market,
+                    symbol = row.symbol,
+                    name = row.name,
+                    tradeDate = quote?.tradeDate,
+                    lastClose = quote?.close?.toApi(),
+                )
+            },
+        )
+    }
+
+    private fun weeklyIndicators(
+        stockId: UUID,
+        from: LocalDate?,
+        to: LocalDate?,
+    ): IndicatorListBody {
+        if (from != null && to != null && from.isAfter(to)) throw ApiException.validation("기간이 올바르지 않습니다.")
+        val closes =
+            jdbc.query(
+                """
+                select bucket, close
+                from daily_candles
+                where stock_id = :id and bucket <= :published
+                order by bucket
+                """.trimIndent(),
+                publishedParams().addValue("id", stockId),
+            ) { rs, _ -> rs.date("bucket") to rs.decimal("close")!! }
+        val weeks =
+            closes
+                .groupBy { it.first.with(WeekFields.ISO.dayOfWeek(), 1) }
+                .values
+                .map { group -> group.maxBy { it.first } }
+                .sortedBy { it.first }
+        val rows =
+            weeks.mapIndexed { index, week ->
+                IndicatorBody(
+                    tradeDate = week.first,
+                    per = null,
+                    pbr = null,
+                    ma20 = meanClose(weeks, index, 20),
+                    ma60 = meanClose(weeks, index, 60),
+                    return1d = null,
+                    foreignNetBuyStreak = null,
+                    downWeekStreak = null,
+                )
+            }
+        val end = cap(to ?: publishedDate())
+        val start = from
+        val filtered =
+            rows.filter { row ->
+                !row.tradeDate.isAfter(end) && (start == null || !row.tradeDate.isBefore(start))
+            }
+        val page = if (start == null && to == null) filtered.takeLast(20) else filtered
+        return IndicatorListBody(page)
+    }
+
+    private fun meanClose(
+        weeks: List<Pair<LocalDate, BigDecimal>>,
+        index: Int,
+        window: Int,
+    ): String? {
+        if (index + 1 < window) return null
+        val slice = weeks.subList(index + 1 - window, index + 1).map { it.second }
+        val total = slice.fold(BigDecimal.ZERO) { acc, value -> acc.add(value) }
+        return total.divide(BigDecimal(window), 4, java.math.RoundingMode.HALF_UP).toApi()
+    }
+
+    private val evidenceKeys = setOf("streakDays", "streakWeeks", "lastTradeDate")
 
     private fun weekly(days: List<CandleRow>): List<CandleRow> {
         if (days.isEmpty()) return emptyList()
