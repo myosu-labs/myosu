@@ -69,7 +69,7 @@ export default function HomeScreen() {
         ) : null}
         {data ? (
           <>
-            <SectionRow title="오늘의 시장" first side={<AsOfDateLabel date={data.asOf} publishedAsOf={data.asOf} />} />
+            <SectionRow title="오늘의 시장" first side={<AsOfDateLabel date={data.tradeDate} publishedAsOf={data.tradeDate} />} />
             <Card>
               <View style={{ paddingHorizontal: px("--market-padding-x"), paddingVertical: px("--market-padding-y") }}>
                 {data.marketSummary.map((card, index) => (
@@ -90,7 +90,10 @@ export default function HomeScreen() {
                 ))}
               </View>
             </Card>
-            <SectionRow title="관심종목" side={<AsOfDateLabel date={data.asOf} publishedAsOf={data.asOf} />} />
+            <SectionRow
+              title="관심종목"
+              side={<AsOfDateLabel date={earliestDate(data.items.map((item) => item.tradeDate)) ?? data.tradeDate} publishedAsOf={data.tradeDate} />}
+            />
             {data.items.length === 0 ? (
               <Empty title="아직 담은 종목이 없습니다" body="탐색의 검색에서 종목 코드를 찾으면 관심에 넣을 수 있어요." />
             ) : (
@@ -131,16 +134,23 @@ export default function HomeScreen() {
             )}
             <SectionRow
               title="오늘 새로 붙음"
-              side={<AsOfDateLabel date={earliestDate(data.newTags.map((tag) => tag.tradeDate)) ?? data.asOf} publishedAsOf={data.asOf} />}
+              side={<AsOfDateLabel date={earliestDate(data.newTags.map((tag) => tag.tradeDate)) ?? data.tradeDate} publishedAsOf={data.tradeDate} />}
             />
             {data.newTags.length === 0 ? <Empty title="새로 붙은 태그가 없습니다" body="직전 거래일과 같은 태그만 있으면 여기가 비어요." /> : null}
             <View style={{ gap: px("--watchlist-gap") }}>
               {data.newTags.map((tag) => (
                 <Card key={`${tag.stockId}-${tag.label}`} onPress={() => router.push(`/stock/${tag.stockId}`)}>
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: px("--watchlist-padding-x"), gap: px("--space-3") }}>
-                    <T size={px("--font-size-title-sm")} weight={600}>
-                      {tag.name}
-                    </T>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: px("--space-2"), flexShrink: 1 }}>
+                      <T size={px("--font-size-title-sm")} weight={600}>
+                        {tag.name}
+                      </T>
+                      {tag.corrected ? (
+                        <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
+                          정정
+                        </T>
+                      ) : null}
+                    </View>
                     <Chip label={tag.label} />
                   </View>
                 </Card>

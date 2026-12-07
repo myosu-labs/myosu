@@ -2,10 +2,10 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { AsOfDateLabel } from "../../src/AsOfDateLabel";
-import { ApiError, Candle, Filing, Flow, Home, Stock, TagDetail, addWatchItem, candles, filings, flows, home, removeWatchItem, stock, tags } from "../../src/api";
+import { ApiError, Candle, Filing, Flow, Home, Indicator, Stock, TagDetail, addWatchItem, candles, filings, flows, home, indicators, removeWatchItem, stock, tags } from "../../src/api";
 import { onOrBeforePublished, sameCalendarDate } from "../../src/asOf";
 import { useAuth } from "../../src/auth";
-import { direction, investorLabel, money, quoteChange } from "../../src/format";
+import { changeRatio, direction, investorLabel, money, quoteChange } from "../../src/format";
 import { IconStar, MiniChart } from "../../src/icons";
 import { css, px } from "../../src/theme";
 import { Card, ChangeText, Chip, Empty, ErrorText, GlassTrack, IconButton, Loading, Period, Phone, PushHeader, SectionRow, T } from "../../src/ui";
@@ -61,6 +61,8 @@ export default function StockScreen() {
   const id = param(useLocalSearchParams().id);
   const [header, setHeader] = useState<Stock | null>(null);
   const [series, setSeries] = useState<Candle[]>([]);
+  const [seriesDate, setSeriesDate] = useState<string | null>(null);
+  const [averages, setAverages] = useState<Indicator | null>(null);
   const [range, setRange] = useState("3M");
   const [interval, setInterval] = useState<"1d" | "1w">("1d");
   const [tagItems, setTagItems] = useState<TagDetail[]>([]);
@@ -93,16 +95,21 @@ export default function StockScreen() {
   useEffect(() => {
     if (!token || !id) return;
     candles(token, id, range, interval)
-      .then((next) => setSeries(next.rows))
+      .then((next) => {
+        setSeries(next.rows);
+        setSeriesDate(next.tradeDate);
+      })
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : "차트를 불러오지 못했습니다."));
+    indicators(token, id, interval)
+      .then(setAverages)
+      .catch(() => setAverages(null));
   }, [token, id, range, interval]);
 
-  const plotted = series.filter((row) => onOrBeforePublished(row.date, watch?.asOf));
-  const last = plotted[plotted.length - 1];
-  const previous = plotted[plotted.length - 2];
-  const pct = last && previous && Number(previous.close) !== 0 ? String((Number(last.close) - Number(previous.close)) / Number(previous.close)) : null;
+  const publishedDay = watch?.tradeDate ?? header?.tradeDate;
+  const plotted = series.filter((row) => onOrBeforePublished(row.date, publishedDay));
+  const pct = header ? changeRatio(header.lastClose, header.previousClose) : null;
   const tone = direction(pct);
-  const visibleFlows = flowItems.filter((item) => onOrBeforePublished(item.tradeDate, watch?.asOf));
+  const visibleFlows = flowItems.filter((item) => onOrBeforePublished(item.tradeDate, publishedDay));
   const latestFlowDate = visibleFlows[visibleFlows.length - 1]?.tradeDate;
   const dayFlows = visibleFlows.filter((item) => item.tradeDate === latestFlowDate);
   const maxFlow = Math.max(...dayFlows.map((item) => Math.abs(Number(item.netAmount))), 1);
@@ -140,16 +147,16 @@ export default function StockScreen() {
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
         <ErrorText message={error} />
         {loading && !header ? <Loading /> : null}
-        {header && last ? (
+        {header ? (
           <>
             <T size={px("--font-size-display-lg")} weight={700} color={tone === "down" ? css["--price-down"] : css["--price-up"]}>
-              {money(last.close)}
+              {money(header.lastClose)}
             </T>
             <View style={{ marginTop: px("--space-1") }}>
-              <AsOfDateLabel date={last.date} publishedAsOf={watch?.asOf} align="start" />
+              <AsOfDateLabel date={header.tradeDate ?? seriesDate} publishedAsOf={publishedDay} align="start" />
             </View>
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: px("--space-2"), marginTop: px("--space-1") }}>
-              <ChangeText text={quoteChange(last.close, pct)} tone={tone} size="md" />
+              <ChangeText text={quoteChange(header.lastClose, pct)} tone={tone} size="md" />
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: px("--chip-gap"), marginTop: px("--space-2") }}>
               {tagItems.map((tag) => (
@@ -162,8 +169,8 @@ export default function StockScreen() {
                   ) : null}
                 </View>
               ))}
-              {tagDate && (!last || !sameCalendarDate(tagDate, last.date)) ? (
-                <AsOfDateLabel date={tagDate} publishedAsOf={watch?.asOf} align="start" />
+              {tagDate && (!header.tradeDate || !sameCalendarDate(tagDate, header.tradeDate)) ? (
+                <AsOfDateLabel date={tagDate} publishedAsOf={publishedDay} align="start" />
               ) : null}
             </View>
             {selectedTag ? <TagBasis tag={selectedTag} /> : null}
@@ -176,7 +183,7 @@ export default function StockScreen() {
         ) : null}
         {header && !loading && plotted.length === 0 ? (
           <View style={{ marginTop: px("--space-3") }}>
-            <AsOfDateLabel date={watch?.asOf} publishedAsOf={watch?.asOf} align="start" />
+            <AsOfDateLabel date={publishedDay} publishedAsOf={publishedDay} align="start" />
             <Empty title="이 기간의 확정 캔들이 없습니다" body="공개 기준일보다 뒤는 잘리고, 남은 캔들이 없으면 차트를 그리지 않습니다." />
           </View>
         ) : null}
@@ -194,6 +201,7 @@ export default function StockScreen() {
       </View>
       <View style={{ paddingHorizontal: px("--chart-padding-x") }}>
         <MiniChart
+          movingAverages={interval === "1d"}
           rows={plotted.map((row) => ({
             date: row.date,
             open: Number(row.open),
@@ -204,10 +212,10 @@ export default function StockScreen() {
         />
         <View style={{ flexDirection: "row", gap: px("--space-3"), marginTop: px("--space-2") }}>
           <T size={px("--font-size-body-sm")} weight={500} color={css["--chart-ma20"]}>
-            MA20
+            {`MA20 ${money(averages?.ma20 ?? null)}`}
           </T>
           <T size={px("--font-size-body-sm")} weight={500} color={css["--chart-ma60"]}>
-            MA60
+            {`MA60 ${money(averages?.ma60 ?? null)}`}
           </T>
         </View>
       </View>
@@ -215,7 +223,7 @@ export default function StockScreen() {
       {header ? (
         <>
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
-        <SectionRow title="투자자별 매매동향" first side={<AsOfDateLabel date={latestFlowDate} publishedAsOf={watch?.asOf} />} />
+        <SectionRow title="투자자별 매매동향" first side={<AsOfDateLabel date={latestFlowDate} publishedAsOf={publishedDay} />} />
         {dayFlows.length === 0 ? <Empty title="수급이 없습니다" body="이 종목의 확정 수급이 아직 없어요." /> : null}
         {dayFlows.map((flow) => {
           const amount = Number(flow.netAmount);
