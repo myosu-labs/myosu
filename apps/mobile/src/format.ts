@@ -1,22 +1,3 @@
-export function asOfLabel(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "종가 기준";
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Seoul",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(date);
-  const month = parts.find((part) => part.type === "month")?.value ?? "";
-  const day = parts.find((part) => part.type === "day")?.value ?? "";
-  return `${month}/${day} 종가 기준`;
-}
-
-export function tradeDateLabel(isoDate: string): string {
-  const [year, month, day] = isoDate.split("-");
-  if (!year || !month || !day) return "종가 기준";
-  return `${Number(month)}/${Number(day)} 종가 기준`;
-}
-
 export function percentLabel(raw: string | null): string {
   if (raw == null) return "—";
   const value = Number(raw);

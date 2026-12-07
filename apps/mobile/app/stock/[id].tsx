@@ -1,12 +1,14 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
+import { AsOfDateLabel } from "../../src/AsOfDateLabel";
 import { ApiError, Candle, Filing, Flow, Home, Stock, TagDetail, addWatchItem, candles, filings, flows, home, removeWatchItem, stock, tags } from "../../src/api";
+import { sameCalendarDate } from "../../src/asOf";
 import { useAuth } from "../../src/auth";
-import { direction, investorLabel, money, quoteChange, tradeDateLabel } from "../../src/format";
+import { direction, investorLabel, money, quoteChange } from "../../src/format";
 import { IconStar, MiniChart } from "../../src/icons";
 import { css, px } from "../../src/theme";
-import { Card, ChangeText, Chip, Empty, ErrorText, GlassTrack, IconButton, Loading, Period, Phone, PushHeader, T } from "../../src/ui";
+import { Card, ChangeText, Chip, Empty, ErrorText, GlassTrack, IconButton, Loading, Period, Phone, PushHeader, SectionRow, T } from "../../src/ui";
 
 function param(value: string | string[] | undefined): string {
   if (typeof value === "string") return value;
@@ -30,6 +32,7 @@ export default function StockScreen() {
   const [range, setRange] = useState("3M");
   const [maWindow, setMaWindow] = useState(20);
   const [tagItems, setTagItems] = useState<TagDetail[]>([]);
+  const [tagDate, setTagDate] = useState<string | null>(null);
   const [openTag, setOpenTag] = useState<string | null>(null);
   const [flowItems, setFlowItems] = useState<Flow[]>([]);
   const [filingItems, setFilingItems] = useState<Filing[]>([]);
@@ -43,8 +46,9 @@ export default function StockScreen() {
     Promise.all([stock(token, id), tags(token, id), flows(token, id), filings(token, id), home(token)])
       .then(([nextHeader, nextTags, nextFlows, nextFilings, nextHome]) => {
         setHeader(nextHeader);
-        setTagItems(nextTags);
-        setOpenTag(nextTags[0]?.label ?? null);
+        setTagItems(nextTags.items);
+        setTagDate(nextTags.tradeDate);
+        setOpenTag(nextTags.items[0]?.label ?? null);
         setFlowItems(nextFlows);
         setFilingItems(nextFilings);
         setWatch(nextHome);
@@ -106,16 +110,19 @@ export default function StockScreen() {
             <T size={px("--font-size-display-lg")} weight={700} color={tone === "down" ? css["--price-down"] : css["--price-up"]}>
               {money(last.close)}
             </T>
+            <View style={{ marginTop: px("--space-1") }}>
+              <AsOfDateLabel date={last.date} publishedAsOf={watch?.asOf} align="start" />
+            </View>
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: px("--space-2"), marginTop: px("--space-1") }}>
               <ChangeText text={quoteChange(last.close, pct)} tone={tone} size="md" />
-              <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
-                {tradeDateLabel(last.date)}
-              </T>
             </View>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: px("--chip-gap"), marginTop: px("--space-2") }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: px("--chip-gap"), marginTop: px("--space-2") }}>
               {tagItems.map((tag) => (
                 <Chip key={tag.label} label={tag.label} selected={openTag === tag.label} onPress={() => setOpenTag(tag.label)} />
               ))}
+              {tagDate && (!last || !sameCalendarDate(tagDate, last.date)) ? (
+                <AsOfDateLabel date={tagDate} publishedAsOf={watch?.asOf} align="start" />
+              ) : null}
             </View>
             {tagItems.find((tag) => tag.label === openTag)?.explanation ? (
               <T size={px("--font-size-body-sm")} weight={400} color={css["--text-secondary"]} style={{ marginTop: px("--chip-expl-gap") }}>
@@ -161,14 +168,7 @@ export default function StockScreen() {
       {header ? (
         <>
       <View style={{ paddingHorizontal: px("--phone-body-pad-x") }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: px("--space-4") }}>
-          <T size={px("--section-title-size")} weight={700}>
-            투자자별 매매동향
-          </T>
-          <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
-            {latestFlowDate ? tradeDateLabel(latestFlowDate) : "장 마감 후"}
-          </T>
-        </View>
+        <SectionRow title="투자자별 매매동향" first side={<AsOfDateLabel date={latestFlowDate} publishedAsOf={watch?.asOf} />} />
         {dayFlows.length === 0 ? <Empty title="수급이 없습니다" body="이 종목의 확정 수급이 아직 없어요." /> : null}
         {dayFlows.map((flow) => {
           const amount = Number(flow.netAmount);
