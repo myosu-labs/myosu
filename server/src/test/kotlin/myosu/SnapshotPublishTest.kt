@@ -113,8 +113,15 @@ class SnapshotPublishTest(
             assertEquals(asOf, pointer.current().asOfDate)
             val stages =
                 jdbc.queryForObject(
-                    "select count(*) from batch_step_results where as_of_date = ? and status = 'succeeded'",
+                    """
+                    select count(*) from batch_step_results
+                    where as_of_date = ? and status = 'succeeded'
+                      and snapshot_version = (
+                        select max(snapshot_version) from batch_step_results where as_of_date = ?
+                      )
+                    """.trimIndent(),
                     Int::class.java,
+                    asOf,
                     asOf,
                 )
             assertEquals(BatchSteps.required.size, stages)

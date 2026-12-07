@@ -361,6 +361,33 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/Error"
+  /v1/stocks/search:
+    get:
+      tags: [Stocks]
+      operationId: searchStocks
+      summary: "종목 코드 또는 이름으로 찾는다."
+      description: "자연어가 아니다. 코드는 대소문자를 구분하지 않고, 이름은 포함이다. 상장 종목만, 최대 20개. 종가와 거래일은 공개 기준일 이전의 마지막 확정 일봉이다."
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 40
+      responses:
+        "200":
+          description: "검색 결과."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockSearch"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Error"
   /v1/stocks/{stockId}:
     get:
       tags: [Stocks]
@@ -538,11 +565,19 @@ paths:
     get:
       tags: [Stocks]
       operationId: listIndicators
-      summary: "배치가 계산한 일별 지표."
+      summary: "배치가 계산한 지표."
+      description: "interval 1d는 저장된 일봉 이동평균이다. 1w는 주간 종가(그 주의 마지막 거래일 종가)로 읽기 시점에 계산한 20주·60주 이동평균이다. 둘 다 공개 기준일을 넘지 않는다."
       parameters:
         - $ref: "#/components/parameters/StockId"
         - $ref: "#/components/parameters/FromDate"
         - $ref: "#/components/parameters/ToDate"
+        - name: interval
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["1d", "1w"]
+            default: "1d"
       responses:
         "200":
           description: "지표."
@@ -1604,11 +1639,16 @@ components:
     Home:
       type: object
       additionalProperties: false
-      required: [asOf, marketSummary, watchlist, newTags, newTagsNextCursor]
+      required: [asOf, tradeDate, marketSummary, watchlist, newTags, newTagsNextCursor]
       properties:
         asOf:
           type: string
           format: date-time
+          description: "공개된 스냅샷이 적재된 시각이다. 마지막 거래일이 아니다. 화면의 종가 기준 날짜는 tradeDate다."
+        tradeDate:
+          type: string
+          format: date
+          description: "공개 기준일. 이 날짜까지의 확정 데이터만 홈에 있다."
         marketSummary:
           type: array
           items:
@@ -1692,6 +1732,12 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Decimal"
             - type: "null"
+        tradeDate:
+          oneOf:
+            - type: string
+              format: date
+            - type: "null"
+          description: "lastClose의 거래일. 공개 기준일 이전의 마지막 확정 일봉이다. 종가가 없으면 null."
     TagChip:
       type: object
       additionalProperties: false
@@ -1716,6 +1762,39 @@ components:
         explanation:
           type: ["string", "null"]
           description: "현재 유효한 설명. 없으면 null."
+    StockSearch:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/StockSearchHit"
+    StockSearchHit:
+      type: object
+      additionalProperties: false
+      required: [id, market, symbol, name, tradeDate, lastClose]
+      properties:
+        id:
+          type: string
+          format: uuid
+        market:
+          $ref: "#/components/schemas/MarketCode"
+        symbol:
+          type: string
+        name:
+          type: string
+        tradeDate:
+          oneOf:
+            - type: string
+              format: date
+            - type: "null"
+        lastClose:
+          oneOf:
+            - $ref: "#/components/schemas/Decimal"
+            - type: "null"
     Stock:
       type: object
       additionalProperties: false
@@ -1741,7 +1820,7 @@ components:
     CandleSeries:
       type: object
       additionalProperties: false
-      required: [stockId, symbol, market, interval, priceBasis, candles]
+      required: [stockId, symbol, market, interval, priceBasis, tradeDate, candles]
       properties:
         stockId:
           type: string
@@ -1757,6 +1836,12 @@ components:
           type: string
           enum: [raw]
           description: "TODO: 수정주가."
+        tradeDate:
+          oneOf:
+            - type: string
+              format: date
+            - type: "null"
+          description: "이 시리즈에서 가격의 기준이 되는 마지막 거래일. 공개 기준일을 넘지 않는다. 캔들이 없으면 null."
         candles:
           type: array
           items:
@@ -1803,8 +1888,19 @@ components:
           type: ["string", "null"]
         evidence:
           type: object
-          description: "규칙 입력. TODO: 태그별 스키마."
-          additionalProperties: true
+          additionalProperties: false
+          description: "규칙 입력. 허용된 키만 둔다. 없는 키는 생략한다."
+          properties:
+            streakDays:
+              type: ["integer", "null"]
+              description: "연속 일수."
+            streakWeeks:
+              type: ["integer", "null"]
+              description: "연속 주."
+            lastTradeDate:
+              type: ["string", "null"]
+              format: date
+              description: "판정에 쓴 마지막 거래일."
     InvestorFlow:
       type: object
       additionalProperties: false
@@ -1887,10 +1983,12 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Decimal"
             - type: "null"
+          description: "interval 1d면 20일, 1w면 20주 이동평균."
         ma60:
           oneOf:
             - $ref: "#/components/schemas/Decimal"
             - type: "null"
+          description: "interval 1d면 60일, 1w면 60주 이동평균."
         return1d:
           oneOf:
             - $ref: "#/components/schemas/Decimal"
