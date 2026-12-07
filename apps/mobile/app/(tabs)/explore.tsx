@@ -2,18 +2,26 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { AsOfDateLabel } from "../../src/AsOfDateLabel";
-import { ApiError, Member, RotationPoint, ThemeCard, candles, home, rotation, sectorMembers, tags, themeMembers, themes } from "../../src/api";
+import { ApiError, Member, RotationPoint, ThemeCard, ThemePeriod, candles, home, rotation, sectorMembers, tags, themeMembers, themes } from "../../src/api";
 import { earliestDate } from "../../src/asOf";
 import { useAuth } from "../../src/auth";
-import { direction, money, percentLabel, quadrantLabel } from "../../src/format";
+import { direction, money, percentLabel, quadrantLabel, signedFlow } from "../../src/format";
 import { css, px } from "../../src/theme";
-import { Card, Chip, Empty, ErrorText, IconButton, IconSearch, Loading, Phone, SectionRow, Segment, T } from "../../src/ui";
+import { Card, Chip, Empty, ErrorText, GlassTrack, IconButton, IconSearch, Loading, Period, Phone, SectionRow, Segment, T } from "../../src/ui";
 
 type SegmentId = "asset" | "theme" | "sector";
+
+const themePeriods: { id: ThemePeriod; label: string }[] = [
+  { id: "1W", label: "1주" },
+  { id: "1M", label: "1개월" },
+  { id: "6M", label: "6개월" },
+  { id: "1Y", label: "1년" },
+];
 
 export default function ExploreScreen() {
   const { token } = useAuth();
   const [segment, setSegment] = useState<SegmentId>("theme");
+  const [period, setPeriod] = useState<ThemePeriod>("1M");
   const [themeItems, setThemeItems] = useState<ThemeCard[]>([]);
   const [points, setPoints] = useState<RotationPoint[]>([]);
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
@@ -29,7 +37,7 @@ export default function ExploreScreen() {
   const load = useCallback(() => {
     if (!token) return;
     setLoading(true);
-    Promise.all([themes(token), rotation(token), home(token)])
+    Promise.all([themes(token, period), rotation(token), home(token)])
       .then(([nextThemes, nextRotation, nextHome]) => {
         setThemeItems(nextThemes);
         setPoints(nextRotation.points);
@@ -41,7 +49,7 @@ export default function ExploreScreen() {
       })
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : "탐색을 불러오지 못했습니다."))
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [token, period]);
 
   useFocusEffect(
     useCallback(() => {
@@ -121,9 +129,16 @@ export default function ExploreScreen() {
               first
               side={<AsOfDateLabel date={earliestDate(themeItems.map((item) => item.tradeDate))} publishedAsOf={publishedAsOf} />}
             />
-            <T size={px("--font-size-body-md")} weight={400} color={css["--text-primary"]} style={{ marginBottom: px("--space-5") }}>
-              칸 넓이는 거래대금 비중이고, 색은 순유입·순유출입니다.
+            <T size={px("--font-size-body-md")} weight={400} color={css["--text-primary"]} style={{ marginBottom: px("--space-3") }}>
+              칸 넓이는 거래대금 비중이고, 색과 숫자는 순유입·순유출입니다.
             </T>
+            <View style={{ marginBottom: px("--space-4") }}>
+              <GlassTrack>
+                {themePeriods.map((item) => (
+                  <Period key={item.id} label={item.label} active={period === item.id} onPress={() => setPeriod(item.id)} />
+                ))}
+              </GlassTrack>
+            </View>
             <Treemap items={themeItems} selected={selectedTheme} onSelect={setSelectedTheme} />
           </>
         ) : null}
@@ -250,6 +265,9 @@ function Treemap({ items, selected, onSelect }: { items: ThemeCard[]; selected: 
             </T>
             <T size={px("--font-size-body-sm")} weight={600}>
               {Math.round(share * 100)}%
+            </T>
+            <T size={px("--font-size-body-sm")} weight={600} color={flow > 0 ? css["--price-up"] : flow < 0 ? css["--price-down"] : css["--text-secondary"]}>
+              {signedFlow(box.item.flowAmount)}
             </T>
           </Pressable>
         );

@@ -163,6 +163,8 @@ export type Indicator = {
   downWeekStreak: number | null;
 };
 
+export type ThemePeriod = "1D" | "1W" | "1M" | "3M" | "6M" | "1Y";
+
 export type ThemeCard = {
   id: string;
   code: string;
@@ -378,14 +380,14 @@ export async function indicators(token: string, id: string): Promise<Indicator |
   };
 }
 
-export async function themes(token: string): Promise<ThemeCard[]> {
-  const body = await request("/v1/themes?market=KR&period=1M", { method: "GET" }, token, true);
+export async function themes(token: string, period: ThemePeriod = "1M"): Promise<ThemeCard[]> {
+  const body = await request(`/v1/themes?market=KR&period=${period}`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   return records(body.items).map(parseTheme);
 }
 
-export async function theme(token: string, id: string): Promise<ThemeDetail> {
-  const body = await request(`/v1/themes/${id}?period=1M`, { method: "GET" }, token, true);
+export async function theme(token: string, id: string, period: ThemePeriod = "1M"): Promise<ThemeDetail> {
+  const body = await request(`/v1/themes/${id}?period=${period}`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   return { ...parseTheme(body), description: optionalString(body, "description"), tradeDate: requiredString(body, "tradeDate") };
 }
