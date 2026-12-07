@@ -2188,6 +2188,7 @@ components:
         - $ref: "#/components/schemas/HypothesisCard"
         - $ref: "#/components/schemas/OrderTicket"
         - $ref: "#/components/schemas/ConfirmPayment"
+        - $ref: "#/components/schemas/StockList"
       discriminator:
         propertyName: type
         mapping:
@@ -2199,6 +2200,7 @@ components:
           HypothesisCard: "#/components/schemas/HypothesisCard"
           OrderTicket: "#/components/schemas/OrderTicket"
           ConfirmPayment: "#/components/schemas/ConfirmPayment"
+          StockList: "#/components/schemas/StockList"
     PriceChart:
       $ref: "./components/PriceChart.schema.json"
     TagList:
@@ -2215,6 +2217,8 @@ components:
       $ref: "./components/OrderTicket.schema.json"
     ConfirmPayment:
       $ref: "./components/ConfirmPayment.schema.json"
+    StockList:
+      $ref: "./components/StockList.schema.json"
     HypothesisPage:
       type: object
       additionalProperties: false

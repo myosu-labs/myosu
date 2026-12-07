@@ -36,6 +36,7 @@ data class ChatSessionBody(
 class ChatService(
     private val jdbc: NamedParameterJdbcTemplate,
     private val router: ScreenRouter,
+    private val screener: Screener,
     private val mapper: ObjectMapper,
 ) {
     @Transactional
@@ -90,17 +91,33 @@ class ChatService(
 
     @Transactional
     fun complete(messageId: UUID) {
-        val rows =
-            jdbc.update(
-                """
-                update chat_messages
-                set status = 'completed',
-                    text = '확인된 조건으로 종목을 고르는 단계는 이어지는 변경에서 붙습니다.'
-                where id = :id and role = 'assistant' and status = 'pending'
-                """.trimIndent(),
-                MapSqlParameterSource("id", messageId),
-            )
-        if (rows == 0) return
+        val userText =
+            jdbc
+                .query(
+                    """
+                    select u.text
+                    from chat_messages a
+                    join chat_messages u
+                      on u.session_id = a.session_id and u.role = 'user' and u.created_at <= a.created_at
+                    where a.id = :id and a.role = 'assistant' and a.status = 'pending'
+                    order by u.created_at desc
+                    limit 1
+                    """.trimIndent(),
+                    MapSqlParameterSource("id", messageId),
+                ) { rs, _ -> rs.getString("text") }
+                .firstOrNull() ?: return
+        val answer = screener.answer(userText)
+        jdbc.update(
+            """
+            update chat_messages
+            set status = 'completed', text = :text, components = cast(:components as jsonb)
+            where id = :id and role = 'assistant' and status = 'pending'
+            """.trimIndent(),
+            MapSqlParameterSource()
+                .addValue("id", messageId)
+                .addValue("text", answer.text)
+                .addValue("components", answer.components),
+        )
     }
 
     fun message(
