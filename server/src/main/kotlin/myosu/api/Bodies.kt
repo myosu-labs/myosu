@@ -145,6 +145,7 @@ data class TagDetailBody(
     val ruleVersion: Int,
     val explanation: String?,
     val evidence: Map<String, Any?>,
+    val corrected: Boolean = false,
 )
 
 data class TagListBody(
