@@ -4,7 +4,9 @@ import { Pressable, TextInput, View } from "react-native";
 import { ApiError, Member, rotation, sectorMembers, stockBySymbol, themeMembers, themes } from "../src/api";
 import { useAuth } from "../src/auth";
 import { IconSearch } from "../src/icons";
+import { useScreener } from "../src/screener";
 import { css, fontFamily, px } from "../src/theme";
+import { TurnList } from "../src/turns";
 import { BackButton, Chip, Empty, ErrorText, Phone, T } from "../src/ui";
 
 const recent = [
@@ -22,8 +24,15 @@ function symbolMarket(text: string): "KR" | "US" | null {
   return null;
 }
 
+function isSentence(text: string, catalog: Member[]): boolean {
+  if (symbolMarket(text)) return false;
+  if (catalog.some((member) => member.name === text)) return false;
+  return text.includes(" ") || [...text].length >= 8;
+}
+
 export default function SearchScreen() {
   const { token } = useAuth();
+  const { turns, ask } = useScreener();
   const [query, setQuery] = useState("");
   const [catalog, setCatalog] = useState<Member[]>([]);
   const [hits, setHits] = useState<Hit[]>([]);
@@ -62,6 +71,12 @@ export default function SearchScreen() {
       setPending(false);
       return;
     }
+    if (isSentence(text, catalog)) {
+      setHits([]);
+      setError(null);
+      setPending(false);
+      return;
+    }
     const q = text.toLowerCase();
     const local = catalog.filter((member) => member.name.toLowerCase().includes(q) || member.symbol.toLowerCase().includes(q));
     const market = symbolMarket(text);
@@ -94,6 +109,38 @@ export default function SearchScreen() {
   }, [token, query, catalog]);
 
   const showingResults = query.trim().length > 0;
+  const sentence = isSentence(query.trim(), catalog);
+
+  function submitSentence() {
+    const text = query.trim();
+    if (!text) return;
+    const exact = catalog.find((member) => member.name === text);
+    if (symbolMarket(text)) {
+      void findSymbol(text);
+      return;
+    }
+    if (exact) {
+      router.push(`/stock/${exact.stockId}`);
+      return;
+    }
+    if (isSentence(text, catalog)) void ask(text);
+  }
+
+  async function findSymbol(symbol: string) {
+    if (!token) return;
+    const market = symbolMarket(symbol);
+    if (!market) return;
+    setPending(true);
+    setError(null);
+    try {
+      const found = await stockBySymbol(token, market, symbol);
+      router.push(`/stock/${found.id}`);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "종목을 찾지 못했습니다.");
+    } finally {
+      setPending(false);
+    }
+  }
 
   return (
     <Phone
@@ -116,7 +163,8 @@ export default function SearchScreen() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="종목명이나 코드를 입력하세요"
+              onSubmitEditing={submitSentence}
+              placeholder="종목명, 코드, 또는 조건"
               placeholderTextColor={css["--search-placeholder"]}
               autoCapitalize="none"
               style={{
@@ -134,7 +182,11 @@ export default function SearchScreen() {
     >
       <View style={{ paddingHorizontal: px("--phone-body-pad-x"), paddingTop: px("--space-4") }}>
         <ErrorText message={error} />
-        {showingResults ? (
+        {sentence ? (
+          <T size={px("--font-size-body-md")} weight={400} color={css["--text-secondary"]}>
+            키보드에서 검색을 누르면 이 문장으로 종목을 고릅니다. 결과는 이 화면에 남습니다.
+          </T>
+        ) : showingResults ? (
           <>
             <T size={px("--stock-list-title-size")} weight={600} style={{ marginBottom: px("--space-3") }}>
               {pending ? "찾는 중" : "검색 결과"}
@@ -166,11 +218,19 @@ export default function SearchScreen() {
             </T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: px("--chip-gap") }}>
               {questions.map((question) => (
-                <Chip key={question} label={question} onPress={() => router.push("/chat")} />
+                <Chip
+                  key={question}
+                  label={question}
+                  onPress={() => {
+                    setQuery(question);
+                    void ask(question);
+                  }}
+                />
               ))}
             </View>
           </>
         )}
+        {turns.length > 0 ? <TurnList turns={[turns[turns.length - 1]]} /> : null}
       </View>
     </Phone>
   );

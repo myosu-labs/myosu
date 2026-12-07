@@ -3,6 +3,7 @@ import { Stack, usePathname } from "expo-router";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../src/auth";
+import { ScreenerProvider } from "../src/screener";
 import { css } from "../src/theme";
 import { MorphDock, dockMode, tabFromPath } from "../src/ui";
 
@@ -17,7 +18,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <AppShell />
+        <ScreenerProvider>
+          <AppShell />
+        </ScreenerProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

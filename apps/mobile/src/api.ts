@@ -232,6 +232,64 @@ export function logout(token: string) {
   return request("/v1/auth/sessions/current", { method: "DELETE" }, token, false);
 }
 
+export type ChatStatus = "pending" | "completed" | "failed";
+
+export type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  status: ChatStatus;
+  text: string;
+  components: unknown[];
+  createdAt: string;
+};
+
+export type ChatAccepted = {
+  userMessage: ChatMessage;
+  assistantMessage: ChatMessage;
+};
+
+export async function createChatSession(token: string): Promise<string> {
+  const body = await request("/v1/chat/sessions", { method: "POST", body: JSON.stringify({}) }, token, true);
+  if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
+  return requiredString(body, "id");
+}
+
+export async function sendChatMessage(token: string, sessionId: string, text: string, idempotencyKey: string): Promise<ChatAccepted> {
+  const body = await request(
+    `/v1/chat/sessions/${sessionId}/messages`,
+    { method: "POST", body: JSON.stringify({ text }), headers: { "Idempotency-Key": idempotencyKey } },
+    token,
+    true,
+  );
+  if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
+  return {
+    userMessage: parseChatMessage(body.userMessage),
+    assistantMessage: parseChatMessage(body.assistantMessage),
+  };
+}
+
+export async function getChatMessage(token: string, sessionId: string, messageId: string): Promise<ChatMessage> {
+  const body = await request(`/v1/chat/sessions/${sessionId}/messages/${messageId}`, { method: "GET" }, token, true);
+  return parseChatMessage(body);
+}
+
+function parseChatMessage(value: unknown): ChatMessage {
+  if (!isRecord(value)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
+  const status = requiredString(value, "status");
+  if (status !== "pending" && status !== "completed" && status !== "failed") {
+    throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
+  }
+  const role = requiredString(value, "role") === "user" ? "user" : "assistant";
+  return {
+    id: requiredString(value, "id"),
+    role,
+    status,
+    text: typeof value.text === "string" ? value.text : "",
+    components: Array.isArray(value.components) ? value.components : [],
+    createdAt: requiredString(value, "createdAt"),
+  };
+}
+
 export async function me(token: string): Promise<Me> {
   const body = await request("/v1/me", { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");

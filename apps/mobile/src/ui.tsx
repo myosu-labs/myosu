@@ -9,6 +9,7 @@ declare module "react-native" {
 }
 
 import { direction } from "./format";
+import { useScreener } from "./screener";
 import { IconArrow, IconBack, IconBell, IconChat, IconExplore, IconHome, IconSearch, IconStar, StatusGlyphs } from "./icons";
 import { css, fontFamily, px } from "./theme";
 
@@ -186,17 +187,38 @@ export function GlassTrack({ children }: { children: ReactNode }) {
 }
 
 export function ComposerIsland({ bare = false }: { bare?: boolean }) {
+  const { draft, setDraft, ask, pending } = useScreener();
   const control = px("--island-height") - (bare ? 2 : 0) - px("--island-padding") * 2;
+  const ready = draft.trim().length > 0 && !pending;
   return (
     <View accessibilityLabel={bare ? "묘수에게 물어보기" : undefined} style={bare ? styles.composerBare : styles.composer}>
       <View style={[styles.composerField, { height: control }]}>
-        <T size={px("--font-size-body-md")} weight={400} color={css["--island-placeholder"]}>
-          묘수에게 물어보기
-        </T>
+        <TextInput
+          value={draft}
+          onChangeText={setDraft}
+          editable={!pending}
+          onSubmitEditing={() => {
+            if (ready) void ask(draft);
+          }}
+          placeholder="묘수에게 물어보기"
+          placeholderTextColor={css["--island-placeholder"]}
+          style={{
+            fontFamily: fontFamily(400),
+            fontWeight: "normal",
+            fontSize: px("--field-font-size"),
+            color: css["--text-primary"],
+            padding: 0,
+          }}
+        />
       </View>
-      <View style={[styles.send, { width: control, height: control }]}>
+      <Pressable
+        accessibilityLabel="보내기"
+        disabled={!ready}
+        onPress={() => void ask(draft)}
+        style={[styles.send, { width: control, height: control, opacity: ready ? 1 : 0.45 }]}
+      >
         <Image source={require("../assets/icon/send-paw-24.png")} style={{ width: px("--chat-send-icon-size"), height: px("--chat-send-icon-size") }} />
-      </View>
+      </Pressable>
     </View>
   );
 }
