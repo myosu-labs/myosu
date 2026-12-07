@@ -68,6 +68,7 @@ data class WatchlistItemBody(
     val position: Int,
     val lastClose: String?,
     val changePct: String?,
+    val tradeDate: LocalDate?,
 )
 
 data class WatchlistBody(
@@ -94,10 +95,12 @@ data class TagChipBody(
     val label: String,
     val tradeDate: LocalDate,
     val explanation: String?,
+    val corrected: Boolean,
 )
 
 data class HomeBody(
     val asOf: OffsetDateTime,
+    val tradeDate: LocalDate,
     val marketSummary: List<MarketSummaryCardBody>,
     val watchlist: WatchlistBody,
     val newTags: List<TagChipBody>,
@@ -117,6 +120,9 @@ data class StockBody(
     val currency: String,
     val status: String,
     val quoteDelaySeconds: Int,
+    val tradeDate: LocalDate? = null,
+    val lastClose: String? = null,
+    val previousClose: String? = null,
 )
 
 data class CandleBody(
@@ -135,6 +141,7 @@ data class CandleSeriesBody(
     val market: String,
     val interval: String,
     val priceBasis: String,
+    val tradeDate: LocalDate?,
     val candles: List<CandleBody>,
 )
 
@@ -145,6 +152,7 @@ data class TagDetailBody(
     val ruleVersion: Int,
     val explanation: String?,
     val evidence: Map<String, Any?>,
+    val corrected: Boolean = false,
 )
 
 data class TagListBody(
@@ -197,6 +205,19 @@ data class IndicatorBody(
 
 data class IndicatorListBody(
     val items: List<IndicatorBody>,
+)
+
+data class StockSearchHitBody(
+    val id: UUID,
+    val market: String,
+    val symbol: String,
+    val name: String,
+    val tradeDate: LocalDate?,
+    val lastClose: String?,
+)
+
+data class StockSearchBody(
+    val items: List<StockSearchHitBody>,
 )
 
 data class ThemeSnapshotBody(
