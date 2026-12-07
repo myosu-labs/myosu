@@ -1801,6 +1801,9 @@ components:
           description: "이 태그를 계산한 tag_definitions.rule_version. 과거 행은 당시 버전을 유지한다."
         explanation:
           type: ["string", "null"]
+        corrected:
+          type: boolean
+          description: "백필이 이 태그를 새 스냅샷으로 바꾼 뒤 true. 없으면 정정 전이다."
         evidence:
           type: object
           description: "규칙 입력. TODO: 태그별 스키마."
