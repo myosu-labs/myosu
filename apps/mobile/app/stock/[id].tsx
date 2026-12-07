@@ -10,6 +10,33 @@ import { IconStar, MiniChart } from "../../src/icons";
 import { css, px } from "../../src/theme";
 import { Card, ChangeText, Chip, Empty, ErrorText, GlassTrack, IconButton, Loading, Period, Phone, PushHeader, SectionRow, T } from "../../src/ui";
 
+const evidenceLabels: Record<string, string> = {
+  streakDays: "연속 일수",
+  streakWeeks: "연속 주",
+  lastTradeDate: "마지막 거래일",
+};
+
+function TagBasis({ tag }: { tag: TagDetail }) {
+  const lines = Object.entries(tag.evidence);
+  return (
+    <View style={{ marginTop: px("--chip-expl-gap"), gap: px("--space-1") }}>
+      {tag.explanation ? (
+        <T size={px("--font-size-body-sm")} weight={400} color={css["--text-secondary"]}>
+          {tag.explanation}
+        </T>
+      ) : null}
+      {lines.map(([key, value]) => (
+        <T key={key} size={px("--font-size-body-sm")} weight={500} color={css["--text-primary"]}>
+          {`${evidenceLabels[key] ?? key} ${value == null ? "—" : String(value)}`}
+        </T>
+      ))}
+      <T size={px("--font-size-body-sm")} weight={500} color={css["--text-tertiary"]}>
+        {`규칙 버전 ${tag.ruleVersion}`}
+      </T>
+    </View>
+  );
+}
+
 function param(value: string | string[] | undefined): string {
   if (typeof value === "string") return value;
   if (Array.isArray(value) && typeof value[0] === "string") return value[0];
@@ -30,7 +57,7 @@ export default function StockScreen() {
   const [header, setHeader] = useState<Stock | null>(null);
   const [series, setSeries] = useState<Candle[]>([]);
   const [range, setRange] = useState("3M");
-  const [maWindow, setMaWindow] = useState(20);
+  const [interval, setInterval] = useState<"1d" | "1w">("1d");
   const [tagItems, setTagItems] = useState<TagDetail[]>([]);
   const [tagDate, setTagDate] = useState<string | null>(null);
   const [openTag, setOpenTag] = useState<string | null>(null);
@@ -48,7 +75,7 @@ export default function StockScreen() {
         setHeader(nextHeader);
         setTagItems(nextTags.items);
         setTagDate(nextTags.tradeDate);
-        setOpenTag(nextTags.items[0]?.label ?? null);
+        setOpenTag(nextTags.items[0]?.tagCode ?? null);
         setFlowItems(nextFlows);
         setFilingItems(nextFilings);
         setWatch(nextHome);
@@ -60,10 +87,10 @@ export default function StockScreen() {
 
   useEffect(() => {
     if (!token || !id) return;
-    candles(token, id, range)
+    candles(token, id, range, interval)
       .then((next) => setSeries(next.rows))
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : "차트를 불러오지 못했습니다."));
-  }, [token, id, range]);
+  }, [token, id, range, interval]);
 
   const last = series[series.length - 1];
   const previous = series[series.length - 2];
@@ -73,6 +100,7 @@ export default function StockScreen() {
   const dayFlows = flowItems.filter((item) => item.tradeDate === latestFlowDate);
   const maxFlow = Math.max(...dayFlows.map((item) => Math.abs(Number(item.netAmount))), 1);
   const watched = watch?.items.some((item) => item.stockId === id) ?? false;
+  const selectedTag = tagItems.find((tag) => tag.tagCode === openTag) ?? null;
 
   async function toggleWatch() {
     if (!token || !watch) return;
@@ -118,17 +146,13 @@ export default function StockScreen() {
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: px("--chip-gap"), marginTop: px("--space-2") }}>
               {tagItems.map((tag) => (
-                <Chip key={tag.label} label={tag.label} selected={openTag === tag.label} onPress={() => setOpenTag(tag.label)} />
+                <Chip key={tag.tagCode} label={tag.label} selected={openTag === tag.tagCode} onPress={() => setOpenTag(tag.tagCode)} />
               ))}
               {tagDate && (!last || !sameCalendarDate(tagDate, last.date)) ? (
                 <AsOfDateLabel date={tagDate} publishedAsOf={watch?.asOf} align="start" />
               ) : null}
             </View>
-            {tagItems.find((tag) => tag.label === openTag)?.explanation ? (
-              <T size={px("--font-size-body-sm")} weight={400} color={css["--text-secondary"]} style={{ marginTop: px("--chip-expl-gap") }}>
-                {tagItems.find((tag) => tag.label === openTag)?.explanation}
-              </T>
-            ) : null}
+            {selectedTag ? <TagBasis tag={selectedTag} /> : null}
             <Pressable onPress={() => router.push("/chat")} style={{ marginTop: px("--space-3") }}>
               <T size={px("--font-size-body-sm")} weight={500} color={css["--text-brand"]}>
                 이 종목, 묘수에게 물어보기
@@ -145,13 +169,11 @@ export default function StockScreen() {
         </GlassTrack>
       </View>
       <View style={{ flexDirection: "row", gap: px("--chip-gap"), paddingHorizontal: px("--phone-body-pad-x"), marginBottom: px("--space-3") }}>
-        {[5, 20, 60, 120].map((window) => (
-          <Chip key={window} label={`MA${window}`} selected={maWindow === window} onPress={() => setMaWindow(window)} />
-        ))}
+        <Chip label="일봉" selected={interval === "1d"} onPress={() => setInterval("1d")} />
+        <Chip label="주봉" selected={interval === "1w"} onPress={() => setInterval("1w")} />
       </View>
       <View style={{ paddingHorizontal: px("--chart-padding-x") }}>
         <MiniChart
-          window={maWindow}
           rows={series.map((row) => ({
             date: row.date,
             open: Number(row.open),
@@ -160,9 +182,14 @@ export default function StockScreen() {
             close: Number(row.close),
           }))}
         />
-        <T size={px("--font-size-body-sm")} weight={500} color={css["--chart-ma20"]} style={{ marginTop: px("--space-2") }}>
-          {`MA${maWindow}`}
-        </T>
+        <View style={{ flexDirection: "row", gap: px("--space-3"), marginTop: px("--space-2") }}>
+          <T size={px("--font-size-body-sm")} weight={500} color={css["--chart-ma20"]}>
+            MA20
+          </T>
+          <T size={px("--font-size-body-sm")} weight={500} color={css["--chart-ma60"]}>
+            MA60
+          </T>
+        </View>
       </View>
       {header ? <View style={{ height: px("--section-divider-height"), backgroundColor: css["--section-divider"], marginVertical: px("--section-gap-around") }} /> : null}
       {header ? (

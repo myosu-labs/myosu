@@ -105,12 +105,15 @@ export function Sparkline({ values, up }: { values: number[]; up: boolean }) {
   );
 }
 
+const overlays = [
+  { window: 20, color: "--chart-ma20" as const },
+  { window: 60, color: "--chart-ma60" as const },
+];
+
 export function MiniChart({
   rows,
-  window = 20,
 }: {
   rows: { date: string; open: number; high: number; low: number; close: number }[];
-  window?: number;
 }) {
   const width = 358;
   const height = px("--chart-plot-height");
@@ -125,15 +128,21 @@ export function MiniChart({
   const yOf = (value: number) => plotTop + (1 - (value - min) / span) * (plotBottom - plotTop);
   const slot = (width - 56) / rows.length;
   const bodyWidth = Math.max(3, Math.min(8, slot * 0.62));
-  const ma = movingAverage(rows.map((row) => row.close), window);
+  const closes = rows.map((row) => row.close);
   const closePath = rows
     .map((row, index) => `${index === 0 ? "M" : "L"}${(48 + index * slot).toFixed(2)} ${yOf(row.close).toFixed(2)}`)
     .join(" ");
   const lastUp = rows[rows.length - 1].close >= rows[0].close;
-  const maPath = ma
-    .map((value, index) => (value == null ? null : `${index === 0 || ma[index - 1] == null ? "M" : "L"}${(48 + index * slot).toFixed(2)} ${yOf(value).toFixed(2)}`))
-    .filter((part): part is string => part != null)
-    .join(" ");
+  const maPaths = overlays.map((overlay) => {
+    const ma = movingAverage(closes, overlay.window);
+    return {
+      color: css[overlay.color],
+      d: ma
+        .map((value, index) => (value == null ? null : `${index === 0 || ma[index - 1] == null ? "M" : "L"}${(48 + index * slot).toFixed(2)} ${yOf(value).toFixed(2)}`))
+        .filter((part): part is string => part != null)
+        .join(" "),
+    };
+  });
   const months: { label: string; index: number }[] = [];
   rows.forEach((row, index) => {
     const month = Number(row.date.slice(5, 7));
@@ -156,7 +165,9 @@ export function MiniChart({
         );
       })}
       <Path d={closePath} stroke={lastUp ? css["--chart-up-body"] : css["--chart-down-body"]} strokeWidth={1.75} fill="none" />
-      <Path d={maPath} stroke={css["--chart-ma20"]} strokeWidth={1.25} fill="none" />
+      {maPaths.map((path) => (
+        <Path key={path.color} d={path.d} stroke={path.color} strokeWidth={1.25} fill="none" />
+      ))}
       {rows.map((row, index) => {
         const x = 48 + index * slot;
         const up = row.close >= row.open;
