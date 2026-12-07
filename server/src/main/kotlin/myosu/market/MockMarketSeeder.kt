@@ -1,5 +1,6 @@
 package myosu.market
 
+import myosu.snapshot.PublishPointerStore
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
@@ -12,6 +13,7 @@ import java.sql.Types
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.temporal.WeekFields
 import java.util.UUID
 
 @Component
@@ -19,6 +21,7 @@ import java.util.UUID
 class MockMarketSeeder(
     private val jdbc: NamedParameterJdbcTemplate,
     private val passwords: PasswordEncoder,
+    private val pointer: PublishPointerStore,
 ) {
     @Transactional
     fun seedIfEmpty() {
@@ -27,8 +30,10 @@ class MockMarketSeeder(
             insertDemoUserIfMissing()
             return
         }
-        val days = businessDays(LocalDate.of(2026, 9, 1), LAST)
+        val days = businessDays(LocalDate.of(2025, 10, 6), LAST)
         check(days.last() == LAST)
+        val weeks = days.map { it.with(WeekFields.ISO.dayOfWeek(), 1) }.toSet()
+        check(weeks.size >= 60)
         val previous = days[days.lastIndex - 1]
         insertReference()
         val series = stocks.map { stock -> stock to candles(stock, days) }
@@ -45,6 +50,7 @@ class MockMarketSeeder(
         insertMacro(days.takeLast(10))
         insertFx(days.takeLast(10))
         insertDemoUserIfMissing()
+        pointer.ensureSeedPublished(LAST)
     }
 
     private fun insertDemoUserIfMissing() {

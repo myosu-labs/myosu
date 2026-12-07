@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
@@ -66,6 +67,12 @@ class ApiExceptionHandler {
     )
     fun unreadable(): ResponseEntity<ErrorBody> =
         ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(ErrorBody("validation", "요청 형식이 올바르지 않습니다."))
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException::class)
+    fun mediaType(): ResponseEntity<ErrorBody> =
+        ResponseEntity
+            .status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+            .body(ErrorBody("unsupported_media_type", "Content-Type이 올바르지 않습니다."))
 
     @ExceptionHandler(Exception::class)
     fun unexpected(ex: Exception): ResponseEntity<ErrorBody> {
