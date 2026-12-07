@@ -90,7 +90,7 @@ class MarketController(
         @RequestParam q: String,
     ): StockSearchBody = reads.search(q)
 
-    @GetMapping("/v1/stocks/{stockId}")
+    @GetMapping("/v1/stocks/$STOCK_ID")
     fun stock(
         @PathVariable stockId: String,
     ): StockBody = reads.stock(parseUuid(stockId))
@@ -188,5 +188,7 @@ class MarketController(
 
     companion object {
         private val INTRADAY = setOf("1m", "5m", "15m", "30m", "1h")
+        private const val STOCK_ID =
+            "{stockId:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}"
     }
 }

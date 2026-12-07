@@ -50,7 +50,9 @@ class ContractFieldsTest(
         assertFalse(evidence.fieldNames().asSequence().any { it !in setOf("streakDays", "streakWeeks", "lastTradeDate") })
         val weekly = json(get("/v1/stocks/${samsung.get("id").asText()}/indicators?interval=1w", access))
         assertTrue(weekly.get("items").size() > 0)
-        assertTrue(weekly.get("items").last().has("ma20"))
+        val lastWeek = weekly.get("items").last()
+        assertFalse(lastWeek.get("ma20").isNull)
+        assertFalse(lastWeek.get("ma60").isNull)
         val foundResult =
             mvc
                 .perform(
@@ -76,6 +78,31 @@ class ContractFieldsTest(
                 .get("tradeDate")
                 .asText(),
         )
+    }
+
+    @Test
+    fun `stock search stays on its own route and a stock id still loads`() {
+        val access = token()
+        val search =
+            mvc
+                .perform(
+                    get("/v1/stocks/search")
+                        .param("q", "005930")
+                        .header("Authorization", "Bearer $access"),
+                ).andReturn()
+        assertEquals(200, search.response.status, search.response.contentAsString)
+        val hit = json(search).get("items").get(0)
+        assertEquals("005930", hit.get("symbol").asText())
+        val stockId = hit.get("id").asText()
+        val stock =
+            mvc
+                .perform(
+                    get("/v1/stocks/$stockId").header("Authorization", "Bearer $access"),
+                ).andReturn()
+        assertEquals(200, stock.response.status, stock.response.contentAsString)
+        assertEquals(stockId, json(stock).get("id").asText())
+        assertEquals("삼성전자", json(stock).get("name").asText())
+        assertEquals("2026-11-27", json(stock).get("tradeDate").asText())
     }
 
     private fun token(): String {

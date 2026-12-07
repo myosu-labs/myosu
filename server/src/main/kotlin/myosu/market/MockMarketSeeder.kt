@@ -13,6 +13,7 @@ import java.sql.Types
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.temporal.WeekFields
 import java.util.UUID
 
 @Component
@@ -29,8 +30,10 @@ class MockMarketSeeder(
             insertDemoUserIfMissing()
             return
         }
-        val days = businessDays(LocalDate.of(2026, 9, 1), LAST)
+        val days = businessDays(LocalDate.of(2025, 10, 6), LAST)
         check(days.last() == LAST)
+        val weeks = days.map { it.with(WeekFields.ISO.dayOfWeek(), 1) }.toSet()
+        check(weeks.size >= 60)
         val previous = days[days.lastIndex - 1]
         insertReference()
         val series = stocks.map { stock -> stock to candles(stock, days) }
