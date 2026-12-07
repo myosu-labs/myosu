@@ -3,6 +3,7 @@ package myosu
 import com.fasterxml.jackson.databind.ObjectMapper
 import myosu.chat.ScreenRouter
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
@@ -77,7 +78,25 @@ class ChatTurnTest(
         val assistantId = sent.get("assistantMessage").get("id").asText()
         val polled = json(get("/v1/chat/sessions/$sessionId/messages/$assistantId", access))
         assertEquals("completed", polled.get("status").asText())
-        assertEquals(0, polled.get("components").size())
+        val component = polled.get("components").get(0)
+        assertEquals("StockList", component.get("type").asText())
+        assertEquals(1, component.get("version").asInt())
+        assertFalse(component.get("props").has("price"))
+        assertFalse(component.get("props").has("changePct"))
+        val samsung =
+            jdbc.queryForObject(
+                "select id from stocks where symbol = '005930'",
+                String::class.java,
+            )
+        assertEquals(
+            samsung,
+            component
+                .get("props")
+                .get("stockIds")
+                .get(0)
+                .asText(),
+        )
+        assertEquals(1, component.get("props").get("stockIds").size())
 
         val again =
             json(
@@ -98,6 +117,78 @@ class ChatTurnTest(
                 "sentence-key-1",
             )
         assertEquals(409, conflict.status)
+    }
+
+    @Test
+    fun `an unrecognized sentence adds no list and no tag definition`() {
+        val definitions = jdbc.queryForObject("select count(*) from tag_definitions", Int::class.java)
+        val access = token()
+        val session = json(send("/v1/chat/sessions", emptyMap<String, String>(), access))
+        val sent =
+            json(
+                send(
+                    "/v1/chat/sessions/${session.get("id").asText()}/messages",
+                    mapOf("text" to "내일 급등"),
+                    access,
+                    "unknown-phrase-key",
+                ),
+            )
+        val polled =
+            json(
+                get(
+                    "/v1/chat/sessions/${session.get("id").asText()}/messages/${sent.get("assistantMessage").get("id").asText()}",
+                    access,
+                ),
+            )
+        assertEquals(0, polled.get("components").size())
+        assertEquals("조건에 맞는 종목을 고르지 못했습니다.", polled.get("text").asText())
+        assertEquals(definitions, jdbc.queryForObject("select count(*) from tag_definitions", Int::class.java))
+    }
+
+    @Test
+    fun `a tag dated after the pointer stays out of the list`() {
+        val hynix =
+            jdbc.queryForObject(
+                "select id from stocks where symbol = '000660'",
+                UUID::class.java,
+            ) ?: error("하이닉스가 없습니다.")
+        jdbc.update(
+            """
+            insert into stock_daily_tags (stock_id, trade_date, tag_code, rule_version, evidence, computed_at)
+            values (?, date '2026-12-01', 'foreign_net_buy_5d', 1, '{}'::jsonb, now())
+            """.trimIndent(),
+            hynix,
+        )
+        try {
+            val access = token()
+            val session = json(send("/v1/chat/sessions", emptyMap<String, String>(), access))
+            val sent =
+                json(
+                    send(
+                        "/v1/chat/sessions/${session.get("id").asText()}/messages",
+                        mapOf("text" to "외국인이 5일 연속 사는 반도체 종목"),
+                        access,
+                        "future-tag-key",
+                    ),
+                )
+            val polled =
+                json(
+                    get(
+                        "/v1/chat/sessions/${session.get("id").asText()}/messages/${sent.get("assistantMessage").get("id").asText()}",
+                        access,
+                    ),
+                )
+            val ids =
+                polled
+                    .get("components")
+                    .get(0)
+                    .get("props")
+                    .get("stockIds")
+                    .map { it.asText() }
+            assertFalse(ids.contains(hynix.toString()))
+        } finally {
+            jdbc.update("delete from stock_daily_tags where trade_date = date '2026-12-01'")
+        }
     }
 
     @Test
