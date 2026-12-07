@@ -7,7 +7,7 @@
     "start": "expo start",
     "web": "expo start --web",
     "lint": "tsc --noEmit",
-    "test": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/asOf.check.ts && node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/format.check.ts && node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/specs.check.ts"
+    "test": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/asOf.check.ts && node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/format.check.ts && node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/specs.check.ts && node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/stockId.check.ts"
   },
   "dependencies": {
     "expo": "~54.0.38",

@@ -10,6 +10,16 @@ export class ApiError extends Error {
 }
 
 const baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
+const stockIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isStockId(id: string): boolean {
+  return stockIdPattern.test(id);
+}
+
+export function requireStockId(id: string): string {
+  if (!isStockId(id)) throw new ApiError(422, "validation", "종목 id는 UUID입니다.");
+  return id;
+}
 
 type Refresh = () => Promise<string | null>;
 let refresh: Refresh | null = null;
@@ -28,6 +38,13 @@ function requiredString(record: Record<string, unknown>, key: string): string {
     throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   }
   return value;
+}
+
+function nullableString(record: Record<string, unknown>, key: string): string | null {
+  if (!Object.prototype.hasOwnProperty.call(record, key)) {
+    throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
+  }
+  return optionalString(record, key);
 }
 
 function optionalString(record: Record<string, unknown>, key: string): string | null {
@@ -117,6 +134,7 @@ export type WatchItem = {
   name: string;
   lastClose: string | null;
   changePct: string | null;
+  tradeDate: string | null;
 };
 
 export type TagChip = {
@@ -126,10 +144,12 @@ export type TagChip = {
   label: string;
   tradeDate: string;
   explanation: string | null;
+  corrected: boolean;
 };
 
 export type Home = {
   asOf: string;
+  tradeDate: string;
   marketSummary: MarketCard[];
   watchlistId: string;
   items: WatchItem[];
@@ -143,9 +163,27 @@ export type Stock = {
   name: string;
   currency: string;
   quoteDelaySeconds: number;
+  tradeDate: string | null;
+  lastClose: string | null;
+  previousClose: string | null;
+};
+
+export type StockSearchHit = {
+  id: string;
+  market: string;
+  symbol: string;
+  name: string;
+  tradeDate: string | null;
+  lastClose: string | null;
 };
 
 export type Candle = { date: string; open: string; high: string; low: string; close: string };
+
+export type TagEvidence = {
+  streakDays?: number | null;
+  streakWeeks?: number | null;
+  lastTradeDate?: string | null;
+};
 
 export type TagDetail = {
   tagCode: string;
@@ -154,7 +192,7 @@ export type TagDetail = {
   ruleVersion: number;
   explanation: string | null;
   corrected: boolean;
-  evidence: Record<string, string | number | boolean | null>;
+  evidence: TagEvidence;
 };
 
 export type TagList = { tradeDate: string; items: TagDetail[] };
@@ -326,6 +364,7 @@ export async function home(token: string): Promise<Home> {
   if (!isRecord(body) || !isRecord(body.watchlist)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   return {
     asOf: requiredString(body, "asOf"),
+    tradeDate: requiredString(body, "tradeDate"),
     marketSummary: records(body.marketSummary).map((card) => ({
       assetCode: requiredString(card, "assetCode"),
       name: requiredString(card, "name"),
@@ -341,6 +380,7 @@ export async function home(token: string): Promise<Home> {
       label: requiredString(tag, "label"),
       tradeDate: requiredString(tag, "tradeDate"),
       explanation: optionalString(tag, "explanation"),
+      corrected: requiredBoolean(tag, "corrected"),
     })),
   };
 }
@@ -353,7 +393,14 @@ function parseWatchItem(item: Record<string, unknown>): WatchItem {
     name: requiredString(item, "name"),
     lastClose: optionalString(item, "lastClose"),
     changePct: optionalString(item, "changePct"),
+    tradeDate: nullableString(item, "tradeDate"),
   };
+}
+
+function requiredBoolean(record: Record<string, unknown>, key: string): boolean {
+  const value = record[key];
+  if (typeof value !== "boolean") throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
+  return value;
 }
 
 export async function addWatchItem(token: string, watchlistId: string, stockId: string) {
@@ -370,7 +417,7 @@ export async function stockBySymbol(token: string, market: string, symbol: strin
 }
 
 export async function stock(token: string, id: string): Promise<Stock> {
-  const body = await request(`/v1/stocks/${id}`, { method: "GET" }, token, true);
+  const body = await request(`/v1/stocks/${requireStockId(id)}`, { method: "GET" }, token, true);
   return parseStock(body);
 }
 
@@ -383,7 +430,23 @@ function parseStock(body: unknown): Stock {
     name: requiredString(body, "name"),
     currency: requiredString(body, "currency"),
     quoteDelaySeconds: requiredNumber(body, "quoteDelaySeconds"),
+    tradeDate: nullableString(body, "tradeDate"),
+    lastClose: nullableString(body, "lastClose"),
+    previousClose: nullableString(body, "previousClose"),
   };
+}
+
+export async function searchStocks(token: string, query: string): Promise<StockSearchHit[]> {
+  const body = await request(`/v1/stocks/search?q=${encodeURIComponent(query)}`, { method: "GET" }, token, true);
+  if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
+  return records(body.items).slice(0, 20).map((item) => ({
+    id: requiredString(item, "id"),
+    market: requiredString(item, "market"),
+    symbol: requiredString(item, "symbol"),
+    name: requiredString(item, "name"),
+    tradeDate: nullableString(item, "tradeDate"),
+    lastClose: nullableString(item, "lastClose"),
+  }));
 }
 
 export async function candles(
@@ -392,7 +455,7 @@ export async function candles(
   range = "3M",
   interval: "1d" | "1w" = "1d",
 ): Promise<{ rows: Candle[]; tradeDate: string | null }> {
-  const body = await request(`/v1/stocks/${id}/candles?interval=${interval}&range=${range}`, { method: "GET" }, token, true);
+  const body = await request(`/v1/stocks/${requireStockId(id)}/candles?interval=${interval}&range=${range}`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   const rows = records(body.candles).map((row) => ({
     date: requiredString(row, "date"),
@@ -401,12 +464,11 @@ export async function candles(
     low: requiredString(row, "low"),
     close: requiredString(row, "close"),
   }));
-  const last = rows[rows.length - 1];
-  return { rows, tradeDate: last ? last.date : null };
+  return { rows, tradeDate: nullableString(body, "tradeDate") };
 }
 
 export async function tags(token: string, id: string): Promise<TagList> {
-  const body = await request(`/v1/stocks/${id}/tags`, { method: "GET" }, token, true);
+  const body = await request(`/v1/stocks/${requireStockId(id)}/tags`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   return {
     tradeDate: requiredString(body, "tradeDate"),
@@ -422,21 +484,19 @@ export async function tags(token: string, id: string): Promise<TagList> {
   };
 }
 
-function parseEvidence(value: unknown): Record<string, string | number | boolean | null> {
+function parseEvidence(value: unknown): TagEvidence {
   if (!isRecord(value)) return {};
-  const evidence: Record<string, string | number | boolean | null> = {};
-  for (const [key, item] of Object.entries(value)) {
-    if (typeof item === "string" || typeof item === "number" || typeof item === "boolean") {
-      evidence[key] = item;
-    } else if (item === null) {
-      evidence[key] = null;
-    }
+  const evidence: TagEvidence = {};
+  if ("streakDays" in value) evidence.streakDays = value.streakDays === null || typeof value.streakDays === "number" ? value.streakDays : null;
+  if ("streakWeeks" in value) evidence.streakWeeks = value.streakWeeks === null || typeof value.streakWeeks === "number" ? value.streakWeeks : null;
+  if ("lastTradeDate" in value) {
+    evidence.lastTradeDate = value.lastTradeDate === null || typeof value.lastTradeDate === "string" ? value.lastTradeDate : null;
   }
   return evidence;
 }
 
 export async function flows(token: string, id: string): Promise<Flow[]> {
-  const body = await request(`/v1/stocks/${id}/investor-flows`, { method: "GET" }, token, true);
+  const body = await request(`/v1/stocks/${requireStockId(id)}/investor-flows`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   return records(body.items).map((item) => ({
     tradeDate: requiredString(item, "tradeDate"),
@@ -446,7 +506,7 @@ export async function flows(token: string, id: string): Promise<Flow[]> {
 }
 
 export async function filings(token: string, id: string): Promise<Filing[]> {
-  const body = await request(`/v1/stocks/${id}/filings`, { method: "GET" }, token, true);
+  const body = await request(`/v1/stocks/${requireStockId(id)}/filings`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   return records(body.items).map((item) => ({
     title: requiredString(item, "title"),
@@ -454,8 +514,8 @@ export async function filings(token: string, id: string): Promise<Filing[]> {
   }));
 }
 
-export async function indicators(token: string, id: string): Promise<Indicator | null> {
-  const body = await request(`/v1/stocks/${id}/indicators`, { method: "GET" }, token, true);
+export async function indicators(token: string, id: string, interval: "1d" | "1w" = "1d"): Promise<Indicator | null> {
+  const body = await request(`/v1/stocks/${requireStockId(id)}/indicators?interval=${interval}`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   const rows = records(body.items);
   const last = rows[rows.length - 1];

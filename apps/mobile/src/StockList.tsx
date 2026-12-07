@@ -2,10 +2,10 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { AsOfDateLabel } from "./AsOfDateLabel";
-import { candles, home, stock } from "./api";
-import { earliestDate, onOrBeforePublished } from "./asOf";
+import { stock } from "./api";
+import { earliestDate } from "./asOf";
 import { useAuth } from "./auth";
-import { direction, money, quoteChange } from "./format";
+import { changeRatio, direction, money, quoteChange } from "./format";
 import { css, px } from "./theme";
 import { Card, ChangeText, Skeleton, T } from "./ui";
 
@@ -19,26 +19,18 @@ type Quote = {
 
 const cache = new Map<string, Quote>();
 
-async function loadQuote(token: string, id: string, publishedAsOf: string | null): Promise<Quote> {
-  const key = `${id}:${publishedAsOf ?? ""}`;
-  const cached = cache.get(key);
+async function loadQuote(token: string, id: string): Promise<Quote> {
+  const cached = cache.get(id);
   if (cached) return cached;
-  const [header, series] = await Promise.all([stock(token, id), candles(token, id, "5D")]);
-  const rows = series.rows.filter((row) => onOrBeforePublished(row.date, publishedAsOf));
-  const last = rows[rows.length - 1];
-  const previous = rows[rows.length - 2];
-  const pct =
-    last && previous && Number(previous.close) !== 0
-      ? String((Number(last.close) - Number(previous.close)) / Number(previous.close))
-      : null;
+  const header = await stock(token, id);
   const quote: Quote = {
     name: header.name,
     symbol: header.symbol,
-    close: last?.close ?? null,
-    pct,
-    tradeDate: last?.date ?? null,
+    close: header.lastClose,
+    pct: changeRatio(header.lastClose, header.previousClose),
+    tradeDate: header.tradeDate,
   };
-  cache.set(key, quote);
+  cache.set(id, quote);
   return quote;
 }
 
@@ -54,30 +46,31 @@ async function mapPool<T, R>(items: T[], limit: number, worker: (item: T) => Pro
       results[index] = await worker(item);
     }
   }
-  const workers = Math.min(limit, items.length);
-  await Promise.all(Array.from({ length: workers }, () => run()));
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => run()));
   return results;
 }
 
 export function StockListCard({ stockIds }: { stockIds: string[] }) {
   const { token } = useAuth();
   const [quotes, setQuotes] = useState<Record<string, Quote | null>>({});
-  const [publishedAsOf, setPublishedAsOf] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const idsKey = stockIds.slice(0, 50).join(",");
 
-  const idsKey = stockIds.join(",");
   useEffect(() => {
     const ids = idsKey.split(",").filter((id) => id.length > 0);
     if (!token || ids.length === 0) return;
     let cancelled = false;
     setReady(false);
-    home(token)
-      .then((snapshot) => loadAll(token, ids, snapshot.asOf))
-      .catch(() => loadAll(token, ids, null))
-      .then((loaded) => {
-        if (cancelled || !loaded) return;
-        setPublishedAsOf(loaded.publishedAsOf);
-        setQuotes(loaded.quotes);
+    mapPool(ids, 4, async (id) => {
+      try {
+        return [id, await loadQuote(token, id)] as const;
+      } catch {
+        return [id, null] as const;
+      }
+    })
+      .then((pairs) => {
+        if (cancelled) return;
+        setQuotes(Object.fromEntries(pairs));
         setReady(true);
       })
       .catch(() => {
@@ -88,16 +81,15 @@ export function StockListCard({ stockIds }: { stockIds: string[] }) {
     };
   }, [token, idsKey]);
 
-  const dates = stockIds.map((id) => {
-    const quote = quotes[id];
-    return quote ? quote.tradeDate : null;
-  });
+  const ids = idsKey.split(",").filter((id) => id.length > 0);
+  const dates = ids.map((id) => quotes[id]?.tradeDate ?? null);
+  const published = dates.filter((date): date is string => date != null).sort().at(-1) ?? null;
 
   return (
     <View style={{ gap: px("--space-2") }}>
-      <AsOfDateLabel date={earliestDate(dates) ?? publishedAsOf} publishedAsOf={publishedAsOf} align="start" />
+      <AsOfDateLabel date={earliestDate(dates) ?? published} publishedAsOf={published} align="start" />
       {!ready ? <Skeleton height={72} /> : null}
-      {stockIds.map((id) => {
+      {ids.map((id) => {
         const quote = quotes[id];
         if (!quote) {
           return ready ? (
@@ -130,15 +122,4 @@ export function StockListCard({ stockIds }: { stockIds: string[] }) {
       })}
     </View>
   );
-}
-
-async function loadAll(token: string, stockIds: string[], publishedAsOf: string | null) {
-  const pairs = await mapPool(stockIds, 4, async (id) => {
-    try {
-      return [id, await loadQuote(token, id, publishedAsOf)] as const;
-    } catch {
-      return [id, null] as const;
-    }
-  });
-  return { publishedAsOf, quotes: Object.fromEntries(pairs) };
 }

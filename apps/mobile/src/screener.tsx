@@ -1,10 +1,11 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
-import { ApiError, ChatMessage, createChatSession, getChatMessage, sendChatMessage } from "./api";
+import { router } from "expo-router";
+import { ApiError, ChatMessage, createChatSession, getChatMessage, searchStocks, sendChatMessage } from "./api";
 import { useAuth } from "./auth";
 
 const sessionKey = "myosu.chatSession";
 const pollIntervalMs = 1000;
-const pollLimitMs = 60_000;
+const pollLimitMs = 75_000;
 
 export type Turn = {
   localId: string;
@@ -56,6 +57,8 @@ async function waitForAnswer(token: string, sessionId: string, messageId: string
     const message = await getChatMessage(token, sessionId, messageId);
     if (message.status !== "pending") return message;
     if (Date.now() - started >= pollLimitMs) {
+      const last = await getChatMessage(token, sessionId, messageId);
+      if (last.status !== "pending") return last;
       throw new ApiError(408, "timeout", "답 대기 시간이 지났습니다. 다시 보내 주세요.");
     }
     await delay(pollIntervalMs);
@@ -75,6 +78,11 @@ export function ScreenerProvider({ children }: { children: ReactNode }) {
       const trimmed = text.trim();
       if (!token || !trimmed || busy.current) return;
       busy.current = true;
+      if (await openExactStock(token, trimmed)) {
+        busy.current = false;
+        setDraft("");
+        return;
+      }
       const localId = idempotencyKey();
       setDraft("");
       setPending(true);
@@ -113,6 +121,20 @@ export function ScreenerProvider({ children }: { children: ReactNode }) {
   );
 
   return <ScreenerContext.Provider value={value}>{children}</ScreenerContext.Provider>;
+}
+
+async function openExactStock(token: string, text: string): Promise<boolean> {
+  if (text.length > 40 || text.includes("%") || text.includes("_") || text.includes(" ")) return false;
+  try {
+    const hits = await searchStocks(token, text);
+    const exact = hits.filter((hit) => hit.symbol.toLowerCase() === text.toLowerCase() || hit.name === text);
+    const match = exact.length === 1 ? exact[0] : null;
+    if (!match) return false;
+    router.push(`/stock/${match.id}`);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function sendWithSession(

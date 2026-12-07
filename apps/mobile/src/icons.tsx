@@ -112,8 +112,10 @@ const overlays = [
 
 export function MiniChart({
   rows,
+  movingAverages = true,
 }: {
   rows: { date: string; open: number; high: number; low: number; close: number }[];
+  movingAverages?: boolean;
 }) {
   const width = 358;
   const height = px("--chart-plot-height");
@@ -133,7 +135,7 @@ export function MiniChart({
     .map((row, index) => `${index === 0 ? "M" : "L"}${(48 + index * slot).toFixed(2)} ${yOf(row.close).toFixed(2)}`)
     .join(" ");
   const lastUp = rows[rows.length - 1].close >= rows[0].close;
-  const maPaths = overlays.map((overlay) => {
+  const maPaths = movingAverages ? overlays.map((overlay) => {
     const ma = movingAverage(closes, overlay.window);
     return {
       color: css[overlay.color],
@@ -142,7 +144,7 @@ export function MiniChart({
         .filter((part): part is string => part != null)
         .join(" "),
     };
-  });
+  }) : [];
   const months: { label: string; index: number }[] = [];
   rows.forEach((row, index) => {
     const month = Number(row.date.slice(5, 7));

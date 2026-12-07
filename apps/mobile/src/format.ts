@@ -32,6 +32,14 @@ export function signedFlow(raw: string | null): string {
   return `${sign}${new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 }).format(abs)}`;
 }
 
+export function changeRatio(last: string | null, previous: string | null): string | null {
+  if (last == null || previous == null) return null;
+  const close = Number(last);
+  const prior = Number(previous);
+  if (!Number.isFinite(close) || !Number.isFinite(prior) || prior === 0) return null;
+  return String((close - prior) / prior);
+}
+
 export function money(raw: string | null): string {
   if (raw == null) return "—";
   const value = Number(raw);

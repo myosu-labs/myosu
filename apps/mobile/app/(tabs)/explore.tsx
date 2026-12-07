@@ -42,7 +42,7 @@ export default function ExploreScreen() {
         setThemeItems(nextThemes);
         setPoints(nextRotation.points);
         setSectorDate(nextRotation.tradeDate);
-        setPublishedAsOf(nextHome.asOf);
+        setPublishedAsOf(nextHome.tradeDate);
         setSelectedTheme((current) => current ?? nextThemes.find((item) => item.code === "ai")?.id ?? nextThemes[0]?.id ?? null);
         setSelectedSector((current) => current ?? nextRotation.points[0]?.sectorId ?? null);
         setError(null);
