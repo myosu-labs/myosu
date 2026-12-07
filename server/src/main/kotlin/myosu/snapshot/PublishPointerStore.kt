@@ -5,8 +5,10 @@ import org.jooq.impl.DSL
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.util.UUID
 
 class SnapshotNotReady(
     message: String,
@@ -136,5 +138,46 @@ class PublishPointerStore(
             .set(DSL.field("published_at"), OffsetDateTime.now(ZoneOffset.UTC))
             .where(DSL.field("id").eq(1))
             .execute()
+    }
+
+    @Transactional
+    fun record(
+        asOf: LocalDate,
+        result: PolicyResult,
+    ): Int {
+        val version = begin(asOf)
+        result.steps.forEach { step ->
+            mark(asOf, version, step.step, step.status, step.attempts, step.failureClass)
+        }
+        val now = OffsetDateTime.now(ZoneOffset.UTC)
+        result.notices.forEach { notice ->
+            dsl
+                .insertInto(DSL.table("operator_notices"))
+                .set(DSL.field("id"), UUID.randomUUID())
+                .set(DSL.field("as_of_date"), asOf)
+                .set(DSL.field("snapshot_version"), version)
+                .set(DSL.field("kind"), notice.kind)
+                .set(DSL.field("step"), notice.step)
+                .set(DSL.field("message"), notice.message)
+                .set(DSL.field("created_at"), now)
+                .execute()
+        }
+        return version
+    }
+}
+
+@Component
+class SnapshotRun(
+    private val pointer: PublishPointerStore,
+) {
+    fun execute(
+        asOf: LocalDate,
+        now: LocalTime,
+        call: (step: String, attempt: Int, rerun: Boolean) -> String?,
+    ): PolicyResult {
+        val result = runDay(BatchSteps.required, now, call = call)
+        val version = pointer.record(asOf, result)
+        if (result.publish) pointer.publish(asOf, version)
+        return result
     }
 }
