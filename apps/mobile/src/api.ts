@@ -147,7 +147,14 @@ export type Stock = {
 
 export type Candle = { date: string; open: string; high: string; low: string; close: string };
 
-export type TagDetail = { label: string; explanation: string | null };
+export type TagDetail = {
+  tagCode: string;
+  label: string;
+  tradeDate: string;
+  ruleVersion: number;
+  explanation: string | null;
+  evidence: Record<string, string | number | boolean | null>;
+};
 
 export type TagList = { tradeDate: string; items: TagDetail[] };
 
@@ -320,8 +327,13 @@ function parseStock(body: unknown): Stock {
   };
 }
 
-export async function candles(token: string, id: string, range = "3M"): Promise<{ rows: Candle[]; tradeDate: string | null }> {
-  const body = await request(`/v1/stocks/${id}/candles?interval=1d&range=${range}`, { method: "GET" }, token, true);
+export async function candles(
+  token: string,
+  id: string,
+  range = "3M",
+  interval: "1d" | "1w" = "1d",
+): Promise<{ rows: Candle[]; tradeDate: string | null }> {
+  const body = await request(`/v1/stocks/${id}/candles?interval=${interval}&range=${range}`, { method: "GET" }, token, true);
   if (!isRecord(body)) throw new ApiError(500, "invalid", "응답 형식이 올바르지 않습니다.");
   const rows = records(body.candles).map((row) => ({
     date: requiredString(row, "date"),
@@ -340,10 +352,27 @@ export async function tags(token: string, id: string): Promise<TagList> {
   return {
     tradeDate: requiredString(body, "tradeDate"),
     items: records(body.items).map((item) => ({
+      tagCode: requiredString(item, "tagCode"),
       label: requiredString(item, "label"),
+      tradeDate: requiredString(item, "tradeDate"),
+      ruleVersion: requiredNumber(item, "ruleVersion"),
       explanation: optionalString(item, "explanation"),
+      evidence: parseEvidence(item.evidence),
     })),
   };
+}
+
+function parseEvidence(value: unknown): Record<string, string | number | boolean | null> {
+  if (!isRecord(value)) return {};
+  const evidence: Record<string, string | number | boolean | null> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "string" || typeof item === "number" || typeof item === "boolean") {
+      evidence[key] = item;
+    } else if (item === null) {
+      evidence[key] = null;
+    }
+  }
+  return evidence;
 }
 
 export async function flows(token: string, id: string): Promise<Flow[]> {
