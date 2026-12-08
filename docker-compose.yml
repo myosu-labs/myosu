@@ -1,0 +1,66 @@
+# 로컬 개발용 인프라: DB와 Redis만 띄운다.
+# Spring 앱과 Expo 앱은 각자 IDE/터미널에서 실행한다.
+#
+#   cp .env.example .env
+#   docker compose up -d
+#
+# 접속 정보는 .env 값을 따른다. 기본값은 아래 ${...:-기본값} 참고.
+
+name: myosu
+
+services:
+  db:
+    # TimescaleDB + pgvector(+ pgvectorscale)가 들어 있는 이미지
+    image: timescale/timescaledb-ha:pg17
+    container_name: myosu-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-myosu}
+      POSTGRES_USER: ${POSTGRES_USER:-myosu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-myosu}
+      TZ: Asia/Seoul
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # -ha 이미지는 데이터 디렉터리가 /home/postgres/pgdata 아래다
+      - db-data:/home/postgres/pgdata
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    command:
+      # 로컬 개발용으로 메모리를 작게 잡는다
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - max_connections=50
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-myosu} -d ${POSTGRES_DB:-myosu}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  redis:
+    image: redis:7-alpine
+    container_name: myosu-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+volumes:
+  db-data:
+  redis-data:
