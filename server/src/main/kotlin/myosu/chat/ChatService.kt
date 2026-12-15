@@ -7,9 +7,13 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.sql.Types
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
+
+const val PENDING_TIMEOUT_SECONDS = 60L
+const val PENDING_TIMEOUT_TEXT = "응답 시간이 초과되었습니다."
 
 data class ChatMessageBody(
     val id: UUID,
@@ -54,7 +58,7 @@ class ChatService(
             MapSqlParameterSource()
                 .addValue("id", id)
                 .addValue("user", userId)
-                .addValue("title", title)
+                .addValue("title", title, Types.VARCHAR)
                 .addValue("at", now),
         )
         return ChatSessionBody(id, title, now, now)
@@ -126,7 +130,19 @@ class ChatService(
         messageId: UUID,
     ): ChatMessageBody {
         if (owner(sessionId) != userId) throw ApiException.notFound()
-        return one(sessionId, messageId) ?: throw ApiException.notFound()
+        val row = one(sessionId, messageId) ?: throw ApiException.notFound()
+        if (row.role != "assistant" || row.status != "pending") return row
+        val deadline = OffsetDateTime.now(ZoneOffset.UTC).minusSeconds(PENDING_TIMEOUT_SECONDS)
+        if (row.createdAt.isAfter(deadline)) return row
+        jdbc.update(
+            """
+            update chat_messages
+            set status = 'failed', text = :text
+            where id = :id and role = 'assistant' and status = 'pending'
+            """.trimIndent(),
+            MapSqlParameterSource().addValue("id", messageId).addValue("text", PENDING_TIMEOUT_TEXT),
+        )
+        return row.copy(status = "failed", text = PENDING_TIMEOUT_TEXT, components = emptyList())
     }
 
     private fun insert(

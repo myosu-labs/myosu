@@ -51,6 +51,7 @@ import java.util.UUID
 data class CloseQuote(
     val close: BigDecimal,
     val previous: BigDecimal?,
+    val tradeDate: LocalDate,
 )
 
 @Component
@@ -146,9 +147,9 @@ class MarketReadStore(
         return jdbc
             .query(
                 """
-                select c.stock_id, c.close, (
+                select c.stock_id, c.close, c.bucket as trade_date, (
                     select p.close from daily_candles p
-                    where p.stock_id = c.stock_id and p.bucket < c.bucket
+                    where p.stock_id = c.stock_id and p.bucket < c.bucket and p.bucket <= :published
                     order by p.bucket desc limit 1
                 ) as prev
                 from daily_candles c
@@ -160,7 +161,7 @@ class MarketReadStore(
                 """.trimIndent(),
                 publishedParams().addValue("ids", ids.toList()),
             ) { rs, _ ->
-                rs.uuid("stock_id") to CloseQuote(rs.decimal("close")!!, rs.decimal("prev"))
+                rs.uuid("stock_id") to CloseQuote(rs.decimal("close")!!, rs.decimal("prev"), rs.date("trade_date"))
             }.toMap()
     }
 
@@ -175,18 +176,31 @@ class MarketReadStore(
     }
 
     fun stock(id: UUID): StockBody =
-        one(STOCK_SQL + " where s.id = :id", MapSqlParameterSource("id", id), stockMapper())
-            ?: throw ApiException.notFound()
+        withQuote(
+            one(STOCK_SQL + " where s.id = :id", MapSqlParameterSource("id", id), stockMapper())
+                ?: throw ApiException.notFound(),
+        )
 
     fun stockBySymbol(
         market: String,
         symbol: String,
     ): StockBody =
-        one(
-            STOCK_SQL + " where s.market_code = :market and s.symbol = :symbol",
-            MapSqlParameterSource().addValue("market", market).addValue("symbol", symbol),
-            stockMapper(),
-        ) ?: throw ApiException.notFound()
+        withQuote(
+            one(
+                STOCK_SQL + " where s.market_code = :market and s.symbol = :symbol",
+                MapSqlParameterSource().addValue("market", market).addValue("symbol", symbol),
+                stockMapper(),
+            ) ?: throw ApiException.notFound(),
+        )
+
+    private fun withQuote(header: StockBody): StockBody {
+        val quote = quotes(listOf(header.id))[header.id]
+        return header.copy(
+            tradeDate = quote?.tradeDate,
+            lastClose = quote?.close?.toApi(),
+            previousClose = quote?.previous?.toApi(),
+        )
+    }
 
     fun stockExists(id: UUID): Boolean =
         (
@@ -198,7 +212,8 @@ class MarketReadStore(
         ) > 0
 
     fun newTags(cursor: String?): TagChipPageBody {
-        val params = publishedParams().addValue("limit", PAGE + 1)
+        val snapshot = PublishedAsOf.current()
+        val params = publishedParams().addValue("version", snapshot.version).addValue("limit", PAGE + 1)
         val cursorSql =
             if (cursor == null) {
                 ""
@@ -218,13 +233,22 @@ class MarketReadStore(
                     from stock_daily_tags t
                     join bounds b on t.trade_date < b.latest
                 )
-                select s.id as stock_id, s.symbol, s.market_code, s.name, t.tag_code, d.label, t.trade_date, e.explanation
+                select s.id as stock_id, s.symbol, s.market_code, s.name, t.tag_code, d.label, t.trade_date,
+                       e.explanation, (corr.stock_id is not null) as corrected
                 from stock_daily_tags t
                 join bounds b on t.trade_date = b.latest
                 join stocks s on s.id = t.stock_id
                 join tag_definitions d on d.code = t.tag_code
                 left join tag_explanations e
                   on e.stock_id = t.stock_id and e.tag_code = t.tag_code and e.valid_to is null
+                left join snapshot_tag_facts corr
+                  on corr.as_of_date = :published
+                 and corr.snapshot_version = :version
+                 and :version > 1
+                 and corr.corrected
+                 and corr.stock_id = t.stock_id
+                 and corr.tag_code = t.tag_code
+                 and corr.trade_date = t.trade_date
                 where not exists (
                     select 1 from stock_daily_tags old
                     join previous p on old.trade_date = p.trade_date
@@ -245,6 +269,7 @@ class MarketReadStore(
                     label = rs.getString("label"),
                     tradeDate = rs.date("trade_date"),
                     explanation = rs.getString("explanation"),
+                    corrected = rs.getBoolean("corrected"),
                 )
             }
         return page(rows) { Cursors.encode(it.symbol, it.tagCode) }.let { (items, next) -> TagChipPageBody(items, next) }

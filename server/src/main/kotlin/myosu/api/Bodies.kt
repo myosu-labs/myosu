@@ -94,6 +94,7 @@ data class TagChipBody(
     val label: String,
     val tradeDate: LocalDate,
     val explanation: String?,
+    val corrected: Boolean,
 )
 
 data class HomeBody(
@@ -117,6 +118,9 @@ data class StockBody(
     val currency: String,
     val status: String,
     val quoteDelaySeconds: Int,
+    val tradeDate: LocalDate? = null,
+    val lastClose: String? = null,
+    val previousClose: String? = null,
 )
 
 data class CandleBody(
