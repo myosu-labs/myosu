@@ -288,8 +288,13 @@ class MarketReadStore(
         requested: LocalDate?,
     ): TagListBody {
         stock(stockId)
-        val bound = publishedDate()
+        val snapshot = PublishedAsOf.current()
+        val bound = snapshot.asOfDate
         val date = (requested ?: latestTagDate(stockId) ?: bound).let { if (it.isAfter(bound)) bound else it }
+        if (snapshot.version > 1) {
+            val overlay = correctedTags(stockId, date, snapshot.version)
+            if (overlay.isNotEmpty()) return TagListBody(date, overlay)
+        }
         val items =
             jdbc.query(
                 """
@@ -720,6 +725,32 @@ class MarketReadStore(
                 publishedParams().addValue("id", stockId),
             ) { rs, _ -> rs.dateOrNull("trade_date") }
             .firstOrNull()
+
+    private fun correctedTags(
+        stockId: UUID,
+        date: LocalDate,
+        version: Int,
+    ): List<TagDetailBody> =
+        jdbc.query(
+            """
+            select tag_code, label, trade_date, rule_version, explanation, evidence::text as evidence
+            from snapshot_tag_facts
+            where as_of_date = :published and snapshot_version = :version
+              and stock_id = :id and trade_date = :date
+            order by tag_code
+            """.trimIndent(),
+            publishedParams().addValue("version", version).addValue("id", stockId).addValue("date", date),
+        ) { rs, _ ->
+            TagDetailBody(
+                tagCode = rs.getString("tag_code"),
+                label = rs.getString("label"),
+                tradeDate = rs.date("trade_date"),
+                ruleVersion = rs.getInt("rule_version"),
+                explanation = rs.getString("explanation"),
+                evidence = evidence(rs.getString("evidence")),
+                corrected = true,
+            )
+        }
 
     private fun publishedDate(): LocalDate = PublishedAsOf.current().asOfDate
 

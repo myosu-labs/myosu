@@ -1,7 +1,9 @@
 package myosu
 
 import myosu.market.MockMarketSeeder
+import myosu.snapshot.BackfillService
 import myosu.snapshot.BatchSteps
+import myosu.snapshot.CorrectedTag
 import myosu.snapshot.PublishPointerStore
 import myosu.snapshot.SnapshotNotReady
 import myosu.snapshot.SnapshotRun
@@ -37,6 +39,7 @@ class SnapshotPublishTest(
     @Autowired private val launcher: JobLauncher,
     @Autowired @Qualifier("dailySnapshotJob") private val job: Job,
     @Autowired private val runs: SnapshotRun,
+    @Autowired private val backfill: BackfillService,
 ) {
     @Test
     fun `rows dated after the pointer stay invisible`() {
@@ -169,6 +172,72 @@ class SnapshotPublishTest(
                 asOf,
             )
         assertEquals(1, stored)
+    }
+
+    @Test
+    fun `backfill stores a new generation and does not rewrite the published explanation`() {
+        val stockId =
+            jdbc.queryForObject(
+                "select id from stocks where symbol = '005930'",
+                UUID::class.java,
+            ) ?: error("삼성전자가 없습니다.")
+        val before =
+            jdbc.queryForObject(
+                """
+                select explanation from tag_explanations
+                where stock_id = ? and tag_code = 'foreign_net_buy_5d' and valid_to is null
+                """.trimIndent(),
+                String::class.java,
+                stockId,
+            )
+        try {
+            backfill.apply(
+                MockMarketSeeder.LAST,
+                listOf(
+                    CorrectedTag(
+                        stockId = stockId,
+                        tagCode = "foreign_net_buy_5d",
+                        tradeDate = MockMarketSeeder.LAST,
+                        label = "외국인 5일 연속 순매수",
+                        explanation = "정정됨. 외국인이 3일 연속 순매수했어요.",
+                        ruleVersion = 1,
+                        evidenceJson = """{"streakDays":3}""",
+                    ),
+                ),
+            )
+            val body =
+                mvc
+                    .perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .get("/v1/stocks/$stockId/tags")
+                            .header("Authorization", "Bearer ${token()}"),
+                    ).andReturn()
+                    .response.contentAsString
+            assertTrue(body.contains("정정됨"))
+            assertTrue(body.contains("\"corrected\":true"))
+            val after =
+                jdbc.queryForObject(
+                    """
+                    select explanation from tag_explanations
+                    where stock_id = ? and tag_code = 'foreign_net_buy_5d' and valid_to is null
+                    """.trimIndent(),
+                    String::class.java,
+                    stockId,
+                )
+            assertEquals(before, after)
+            val corrected =
+                jdbc.queryForObject(
+                    "select corrected from snapshot_generations where as_of_date = ? and snapshot_version = ?",
+                    Boolean::class.java,
+                    MockMarketSeeder.LAST,
+                    pointer.current().version,
+                )
+            assertEquals(true, corrected)
+        } finally {
+            jdbc.update(
+                "update published_pointer set as_of_date = date '2026-11-27', snapshot_version = 1, published_at = now() where id = 1",
+            )
+        }
     }
 
     private fun token(): String {
