@@ -4,6 +4,8 @@ import myosu.market.MockMarketSeeder
 import myosu.snapshot.BatchSteps
 import myosu.snapshot.PublishPointerStore
 import myosu.snapshot.SnapshotNotReady
+import myosu.snapshot.SnapshotRun
+import myosu.snapshot.TRANSIENT
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -22,6 +24,7 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import java.time.LocalDate
+import java.time.LocalTime
 import java.util.UUID
 
 @SpringBootTest
@@ -33,6 +36,7 @@ class SnapshotPublishTest(
     @Autowired private val pointer: PublishPointerStore,
     @Autowired private val launcher: JobLauncher,
     @Autowired @Qualifier("dailySnapshotJob") private val job: Job,
+    @Autowired private val runs: SnapshotRun,
 ) {
     @Test
     fun `rows dated after the pointer stay invisible`() {
@@ -105,6 +109,7 @@ class SnapshotPublishTest(
         val params =
             JobParametersBuilder()
                 .addLocalDate("asOf", asOf)
+                .addLong("minuteOfDay", 16L * 60)
                 .addString("runId", UUID.randomUUID().toString())
                 .toJobParameters()
         val execution = launcher.run(job, params)
@@ -113,14 +118,57 @@ class SnapshotPublishTest(
             assertEquals(asOf, pointer.current().asOfDate)
             val stages =
                 jdbc.queryForObject(
-                    "select count(*) from batch_step_results where as_of_date = ? and status = 'succeeded'",
+                    """
+                    select count(*) from batch_step_results
+                    where as_of_date = ? and status = 'succeeded'
+                      and snapshot_version = (
+                        select max(snapshot_version) from batch_step_results where as_of_date = ?
+                      )
+                    """.trimIndent(),
                     Int::class.java,
+                    asOf,
                     asOf,
                 )
             assertEquals(BatchSteps.required.size, stages)
         } finally {
             pointer.ensureSeedPublished(MockMarketSeeder.LAST)
         }
+    }
+
+    @Test
+    fun `a transient collection failure keeps yesterday and writes one notice`() {
+        val before = pointer.current()
+        val asOf = LocalDate.of(2026, 12, 2)
+        val result =
+            runs.execute(asOf, LocalTime.of(16, 0)) { step, _, _ ->
+                if (step == BatchSteps.PRICES) TRANSIENT else null
+            }
+        assertFalse(result.publish)
+        assertEquals(before, pointer.current())
+        val notices =
+            jdbc.queryForObject(
+                """
+                select count(*) from operator_notices
+                where as_of_date = ? and kind = 'retries_exhausted'
+                  and snapshot_version = (select max(snapshot_version) from operator_notices where as_of_date = ?)
+                """.trimIndent(),
+                Int::class.java,
+                asOf,
+                asOf,
+            )
+        assertEquals(1, notices)
+        val stored =
+            jdbc.queryForObject(
+                """
+                select count(*) from batch_step_results
+                where as_of_date = ? and step = 'prices'
+                  and snapshot_version = (select max(snapshot_version) from batch_step_results where as_of_date = ?)
+                """.trimIndent(),
+                Int::class.java,
+                asOf,
+                asOf,
+            )
+        assertEquals(1, stored)
     }
 
     private fun token(): String {
