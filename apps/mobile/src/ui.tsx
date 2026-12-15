@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
@@ -8,6 +8,7 @@ declare module "react-native" {
   }
 }
 
+import { dockMode, orderLayerHits, scrollInsetForDock, type DockMode } from "./dock";
 import { direction } from "./format";
 import { useScreener } from "./screener";
 import { IconArrow, IconBack, IconBell, IconChat, IconExplore, IconHome, IconSearch, IconStar, StatusGlyphs } from "./icons";
@@ -69,6 +70,7 @@ export function T({
 }
 
 export function Phone({ header, children, dock }: { header?: ReactNode; children: ReactNode; dock?: ReactNode }) {
+  const dockInset = scrollInsetForDock(dockMode(usePathname()), px("--phone-dock-space"));
   return (
     <View style={styles.stage}>
       <View style={styles.phone}>
@@ -79,7 +81,11 @@ export function Phone({ header, children, dock }: { header?: ReactNode; children
           <StatusGlyphs />
         </View>
         {header}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={{ flex: 1, marginBottom: dockInset }}
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+        >
           {children}
         </ScrollView>
         {dock ? (
@@ -338,15 +344,7 @@ const tabs = [
 
 export type TabId = (typeof tabs)[number]["id"];
 
-export type DockMode = "tabs" | "composer" | "order";
-
-export function dockMode(path: string): DockMode | "hidden" {
-  const parts = path.split("?")[0].split("/").filter(Boolean);
-  if (parts.includes("stock")) return "order";
-  if (parts.includes("chat")) return "composer";
-  if (parts.includes("home") || parts.includes("explore") || parts.includes("hypothesis")) return "tabs";
-  return "hidden";
-}
+export { dockMode, type DockMode };
 
 const pillSpring = { damping: 18, stiffness: 230, mass: 0.72 };
 const morphSpring = { damping: 14, stiffness: 170, mass: 0.8 };
@@ -644,24 +642,30 @@ export function MorphDock({ mode, tab }: { mode: DockMode; tab: TabId }) {
                   <ComposerIsland bare />
                 </Animated.View>
                 <Animated.View
-                  pointerEvents="box-none"
+                  pointerEvents={orderLayerHits(mode) ? "box-none" : "none"}
                   style={[styles.morphLayer, { width: innerWidth, height: composerInner, marginLeft: -innerWidth / 2, marginTop: -composerInner / 2, alignItems: "center", justifyContent: "center" }, orderStyle]}
-                  accessibilityElementsHidden={mode !== "order"}
-                  importantForAccessibility={mode === "order" ? "auto" : "no-hide-descendants"}
+                  accessibilityElementsHidden={!orderLayerHits(mode)}
+                  importantForAccessibility={orderLayerHits(mode) ? "auto" : "no-hide-descendants"}
                 >
-                  <OrderIsland
-                    bare
-                    onPress={() => setNote("모의 주문은 다음 단계예요. 지금은 주문을 만들지 않습니다.")}
-                  />
+                  {orderLayerHits(mode) ? (
+                    <OrderIsland
+                      bare
+                      onPress={() => setNote("모의 주문은 다음 단계예요. 지금은 주문을 만들지 않습니다.")}
+                    />
+                  ) : null}
                 </Animated.View>
               </Animated.View>
             </Animated.View>
           </View>
-          <View pointerEvents="none" style={styles.orderMeasure}>
-            <OrderIsland bare onLayout={(event) => {
-              const next = event.nativeEvent.layout.width;
-              setOrderWidth((currentWidth) => (Math.abs(currentWidth - next) < 0.5 ? currentWidth : next));
-            }} />
+          <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.orderMeasure}>
+            <OrderIsland
+              bare
+              inert
+              onLayout={(event) => {
+                const next = event.nativeEvent.layout.width;
+                setOrderWidth((currentWidth) => (Math.abs(currentWidth - next) < 0.5 ? currentWidth : next));
+              }}
+            />
           </View>
           <View style={styles.indicator} />
         </View>
@@ -673,14 +677,25 @@ export function MorphDock({ mode, tab }: { mode: DockMode; tab: TabId }) {
 export function OrderIsland({
   onPress,
   bare = false,
+  inert = false,
   onLayout,
 }: {
   onPress?: () => void;
   bare?: boolean;
+  inert?: boolean;
   onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="모의투자 주문" onPress={onPress} onLayout={onLayout} style={bare ? styles.orderBare : styles.orderIsland}>
+    <Pressable
+      accessibilityRole={inert ? undefined : "button"}
+      accessibilityLabel={inert ? undefined : "모의투자 주문"}
+      accessibilityElementsHidden={inert}
+      importantForAccessibility={inert ? "no-hide-descendants" : "auto"}
+      pointerEvents={inert ? "none" : "auto"}
+      onPress={onPress}
+      onLayout={onLayout}
+      style={bare ? styles.orderBare : styles.orderIsland}
+    >
       <T size={px("--font-size-title-sm")} weight={700}>
         모의투자 주문
       </T>
@@ -729,7 +744,7 @@ export { IconSearch };
 const styles = StyleSheet.create({
   stage: { flex: 1, backgroundColor: css["--bg-subtle"], alignItems: "center" },
   phone: { flex: 1, width: "100%", maxWidth: px("--phone-width"), backgroundColor: css["--bg-default"] },
-  scroll: { paddingBottom: px("--phone-dock-space") + px("--space-8") },
+  scroll: { paddingBottom: px("--space-8") },
   dockHost: { alignItems: "center" },
   dockPhone: { flex: 1, width: "100%", maxWidth: px("--phone-width") },
   dock: {
