@@ -163,6 +163,55 @@ flowchart TD
 
 디자인 방향은 미정이며, 세부 시각 스타일은 추후 결정한다. 레퍼런스는 토스증권(겉: 깔끔한 타이포, 카드형 홈, 여백, 한 화면 한 행동)과 한국투자증권(안: 차트 설정, 투자자별 매매동향, 재무제표, 주문 화면의 정보 밀도)이다. 방향은 겉은 토스처럼 쉽게, 안쪽은 한투 수준의 깊은 데이터다. 가격 색은 국내 관례를 따른다. 상승은 붉은 계열이고, 하락은 푸른 계열이다. 시각 산출물 색인은 [`docs/design/README.md`](docs/design/README.md)에 있고, 앱이 읽는 디자인 토큰은 [`design/tokens/`](design/tokens/)에 있다.
 
+## 로컬 실행
+
+정확한 순서, Windows 명령, Android 에뮬레이터 주소, 데모 로그인은 [docs/local-setup.md](docs/local-setup.md)에 있다. 범위와 아직 정하지 않은 값은 [docs/decisions/mvp1-implementation.md](docs/decisions/mvp1-implementation.md)에 있다.
+
+Postgres는 `localhost:5432`, API는 `http://localhost:8080`, Expo 웹은 `http://localhost:8081`이다.
+
+Windows (Docker Desktop, PowerShell):
+
+```powershell
+copy .env.example .env
+.\scripts\dev.ps1
+```
+
+다른 터미널:
+
+```powershell
+cd apps\mobile
+copy .env.example .env
+npm install
+npx expo start
+```
+
+macOS/Linux:
+
+```bash
+cp .env.example .env
+./scripts/dev.sh
+```
+
+```bash
+cd apps/mobile
+cp .env.example .env
+npm install
+npx expo start
+```
+
+웹은 `w`, Android 에뮬레이터는 `apps/mobile/.env`를 `http://10.0.2.2:8080`으로 바꾼 뒤 `a`다. 빈 DB의 데모 계정은 `demo@myosu.local` / `password12`다.
+
+테스트와 린트:
+
+```bash
+./gradlew :server:test :server:ktlintCheck
+npx --yes @redocly/cli@1.34.5 lint packages/schemas/openapi.yaml
+npm install --no-save --no-package-lock ajv@8.17.1 ajv-formats@3.0.1
+node scripts/check-schemas.mjs
+```
+
+`apps/mobile`에서는 `npm run lint`로 TypeScript를 확인한다.
+
 ## 상태
 
-기획 단계.
+1차 MVP 구현 중. 대화, 가설, 모의 주문, 구독, 실시간 시세, 배치는 아직 없다.
