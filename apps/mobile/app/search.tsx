@@ -8,6 +8,7 @@ import { useAuth } from "../src/auth";
 import { money } from "../src/format";
 import { IconSearch } from "../src/icons";
 import { useScreener } from "../src/screener";
+import { visibleSearchTurn } from "../src/searchTurn";
 import { css, fontFamily, px } from "../src/theme";
 import { TurnList } from "../src/turns";
 import { BackButton, Chip, Empty, ErrorText, Phone, T } from "../src/ui";
@@ -69,8 +70,13 @@ export default function SearchScreen() {
     };
   }, [token, query]);
 
-  const sentence = looksLikeSentence(query.trim());
-  const latest = turns[turns.length - 1];
+  const text = query.trim();
+  const sentence = looksLikeSentence(text);
+  const exact =
+    text.length > 0 &&
+    !text.includes(" ") &&
+    hits.some((hit) => hit.symbol.toLowerCase() === text.toLowerCase() || hit.name === text);
+  const opened = exact ? null : visibleSearchTurn(turns, text);
   const listDate = earliestDate(hits.map((hit) => hit.tradeDate));
 
   function submit() {
@@ -81,7 +87,7 @@ export default function SearchScreen() {
       router.push(`/stock/${exact[0].id}`);
       return;
     }
-    if (sentence) void ask(text);
+    if (sentence) void ask(text, "search");
   }
 
   return (
@@ -125,9 +131,13 @@ export default function SearchScreen() {
       <View style={{ paddingHorizontal: px("--phone-body-pad-x"), paddingTop: px("--space-4") }}>
         <ErrorText message={error} />
         {sentence ? (
-          <T size={px("--font-size-body-md")} weight={400} color={css["--text-secondary"]}>
-            키보드에서 검색을 누르면 이 문장으로 종목을 고릅니다. 결과는 이 화면에 남습니다.
-          </T>
+          opened ? (
+            <TurnList turns={[opened]} />
+          ) : (
+            <T size={px("--font-size-body-md")} weight={400} color={css["--text-secondary"]}>
+              키보드에서 검색을 누르면 이 문장으로 종목을 고릅니다. 결과는 이 화면에 남습니다.
+            </T>
+          )
         ) : query.trim() ? (
           <>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginBottom: px("--space-3") }}>
@@ -168,14 +178,13 @@ export default function SearchScreen() {
                   label={question}
                   onPress={() => {
                     setQuery(question);
-                    void ask(question);
+                    void ask(question, "search");
                   }}
                 />
               ))}
             </View>
           </>
         )}
-        {latest ? <TurnList turns={[latest]} /> : null}
       </View>
     </Phone>
   );

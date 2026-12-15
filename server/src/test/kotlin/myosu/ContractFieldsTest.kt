@@ -2,6 +2,7 @@ package myosu
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import myosu.market.MockMarketSeeder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.MvcResult
@@ -23,6 +25,8 @@ import java.util.UUID
 class ContractFieldsTest(
     @Autowired private val mvc: MockMvc,
     @Autowired private val mapper: ObjectMapper,
+    @Autowired private val jdbc: JdbcTemplate,
+    @Autowired private val seeder: MockMarketSeeder,
 ) {
     @Test
     fun `home trade date is the published date and a watch item carries its candle date`() {
@@ -103,6 +107,92 @@ class ContractFieldsTest(
         assertEquals(stockId, json(stock).get("id").asText())
         assertEquals("삼성전자", json(stock).get("name").asText())
         assertEquals("2026-11-27", json(stock).get("tradeDate").asText())
+    }
+
+    @Test
+    fun `seed publishes corrected snapshot version 2 from the uncorrected pointer`() {
+        jdbc.update("delete from snapshot_tag_facts where as_of_date = date '2026-11-27' and snapshot_version = 2")
+        jdbc.update("delete from batch_step_results where as_of_date = date '2026-11-27' and snapshot_version = 2")
+        jdbc.update("delete from snapshot_generations where as_of_date = date '2026-11-27' and snapshot_version = 2")
+        jdbc.update(
+            "update published_pointer set as_of_date = date '2026-11-27', snapshot_version = 1 where id = 1",
+        )
+        seeder.ensureCorrectedShipTag()
+
+        val asOf = jdbc.queryForObject("select as_of_date::text from published_pointer where id = 1", String::class.java)
+        val version = jdbc.queryForObject("select snapshot_version from published_pointer where id = 1", Int::class.java)
+        val corrected =
+            jdbc.queryForObject(
+                """
+                select corrected from snapshot_generations
+                where as_of_date = date '2026-11-27' and snapshot_version = 2
+                """.trimIndent(),
+                Boolean::class.java,
+            )
+        val shipFacts =
+            jdbc.queryForObject(
+                """
+                select count(*) from snapshot_tag_facts f
+                join stocks s on s.id = f.stock_id
+                where s.symbol = '009540'
+                  and f.tag_code = 'foreign_net_buy_5d'
+                  and f.trade_date = date '2026-11-27'
+                  and f.as_of_date = date '2026-11-27'
+                  and f.snapshot_version = 2
+                  and f.corrected
+                """.trimIndent(),
+                Int::class.java,
+            )
+        val samsungFacts =
+            jdbc.queryForObject(
+                """
+                select count(*) from snapshot_tag_facts f
+                join stocks s on s.id = f.stock_id
+                where s.symbol = '005930'
+                  and f.tag_code = 'foreign_net_buy_5d'
+                  and f.snapshot_version = 2
+                  and f.as_of_date = date '2026-11-27'
+                """.trimIndent(),
+                Int::class.java,
+            )
+        val firstCandle =
+            jdbc.queryForObject(
+                """
+                select min(bucket)::text from daily_candles
+                where stock_id = (select id from stocks where symbol = '005930')
+                """.trimIndent(),
+                String::class.java,
+            )
+        val lastCandle =
+            jdbc.queryForObject(
+                """
+                select max(bucket)::text from daily_candles
+                where stock_id = (select id from stocks where symbol = '005930')
+                """.trimIndent(),
+                String::class.java,
+            )
+        assertEquals("2026-11-27", asOf)
+        assertEquals(2, version)
+        assertEquals(true, corrected)
+        assertEquals(1, shipFacts)
+        assertEquals(0, samsungFacts)
+        assertEquals("2025-10-06", firstCandle)
+        assertEquals("2026-11-27", lastCandle)
+
+        val access = token()
+        val home = json(get("/v1/home", access))
+        assertEquals("2026-11-27", home.get("tradeDate").asText())
+        val ship =
+            home.get("newTags").first {
+                it.get("symbol").asText() == "009540" && it.get("tagCode").asText() == "foreign_net_buy_5d"
+            }
+        assertTrue(ship.get("corrected").asBoolean())
+        assertEquals("2026-11-27", ship.get("tradeDate").asText())
+        val samsung = home.get("newTags").first { it.get("symbol").asText() == "005930" }
+        assertFalse(samsung.get("corrected").asBoolean())
+        val detail = json(get("/v1/stocks/${ship.get("stockId").asText()}/tags", access))
+        val tag = detail.get("items").first { it.get("tagCode").asText() == "foreign_net_buy_5d" }
+        assertTrue(tag.get("corrected").asBoolean())
     }
 
     private fun token(): String {

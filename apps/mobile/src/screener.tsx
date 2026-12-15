@@ -2,6 +2,7 @@ import { createContext, ReactNode, useCallback, useContext, useMemo, useRef, use
 import { router } from "expo-router";
 import { ApiError, ChatMessage, createChatSession, getChatMessage, searchStocks, sendChatMessage } from "./api";
 import { useAuth } from "./auth";
+import { type TurnSource } from "./searchTurn";
 
 const sessionKey = "myosu.chatSession";
 const pollIntervalMs = 1000;
@@ -9,6 +10,7 @@ const pollLimitMs = 75_000;
 
 export type Turn = {
   localId: string;
+  source: TurnSource;
   userText: string;
   status: "pending" | "completed" | "failed";
   assistantText: string;
@@ -21,7 +23,7 @@ type ScreenerValue = {
   pending: boolean;
   draft: string;
   setDraft: (value: string) => void;
-  ask: (text: string) => Promise<void>;
+  ask: (text: string, source?: TurnSource) => Promise<void>;
 };
 
 const ScreenerContext = createContext<ScreenerValue | null>(null);
@@ -74,7 +76,7 @@ export function ScreenerProvider({ children }: { children: ReactNode }) {
   const busy = useRef(false);
 
   const ask = useCallback(
-    async (text: string) => {
+    async (text: string, source: TurnSource = "chat") => {
       const trimmed = text.trim();
       if (!token || !trimmed || busy.current) return;
       busy.current = true;
@@ -88,7 +90,7 @@ export function ScreenerProvider({ children }: { children: ReactNode }) {
       setPending(true);
       setTurns((current) => [
         ...current,
-        { localId, userText: trimmed, status: "pending", assistantText: "", components: [], error: null },
+        { localId, source, userText: trimmed, status: "pending", assistantText: "", components: [], error: null },
       ]);
       const finish = (patch: Partial<Turn>) => {
         setTurns((current) => current.map((turn) => (turn.localId === localId ? { ...turn, ...patch } : turn)));

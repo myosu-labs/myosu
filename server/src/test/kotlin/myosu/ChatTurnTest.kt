@@ -339,6 +339,8 @@ class ChatTurnTest(
         val chip = home.get("newTags").first { it.get("tagCode").asText() == "foreign_net_buy_5d" }
         assertFalse(chip.get("corrected").asBoolean())
         val stockId = UUID.fromString(chip.get("stockId").asText())
+        val publishedVersion =
+            jdbc.queryForObject("select snapshot_version from published_pointer where id = 1", Int::class.java)
         jdbc.update("delete from snapshot_tag_facts where as_of_date = date '2026-11-27' and snapshot_version = 99")
         jdbc.update("delete from batch_step_results where as_of_date = date '2026-11-27' and snapshot_version = 99")
         jdbc.update("delete from snapshot_generations where as_of_date = date '2026-11-27' and snapshot_version = 99")
@@ -370,7 +372,7 @@ class ChatTurnTest(
                 }
             assertTrue(corrected.get("corrected").asBoolean())
         } finally {
-            jdbc.update("update published_pointer set snapshot_version = 1 where id = 1")
+            jdbc.update("update published_pointer set snapshot_version = ? where id = 1", publishedVersion)
             jdbc.update("delete from snapshot_tag_facts where as_of_date = date '2026-11-27' and snapshot_version = 99")
             jdbc.update("delete from snapshot_generations where as_of_date = date '2026-11-27' and snapshot_version = 99")
         }

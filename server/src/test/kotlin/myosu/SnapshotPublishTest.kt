@@ -190,6 +190,8 @@ class SnapshotPublishTest(
                 String::class.java,
                 stockId,
             )
+        val publishedVersion =
+            jdbc.queryForObject("select snapshot_version from published_pointer where id = 1", Int::class.java)
         try {
             backfill.apply(
                 MockMarketSeeder.LAST,
@@ -235,7 +237,8 @@ class SnapshotPublishTest(
             assertEquals(true, corrected)
         } finally {
             jdbc.update(
-                "update published_pointer set as_of_date = date '2026-11-27', snapshot_version = 1, published_at = now() where id = 1",
+                "update published_pointer set as_of_date = date '2026-11-27', snapshot_version = ?, published_at = now() where id = 1",
+                publishedVersion,
             )
         }
     }
